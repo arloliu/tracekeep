@@ -131,8 +131,10 @@ func TestExportRefusalsAndExpiry(t *testing.T) {
 			_, err := m.cl.StartExport(t.Context(), withToken(r, exporterToken))
 			return err
 		}
-		if err := start(exportReq(capture, "filtered")); connect.CodeOf(err) != connect.CodeUnimplemented {
-			t.Errorf("kind=filtered = %v, want unimplemented", err)
+		withPredicate := exportReq(capture, "canonical")
+		withPredicate.Messages = []string{"S1F1"}
+		if err := start(withPredicate); connect.CodeOf(err) != connect.CodeInvalidArgument {
+			t.Errorf("a canonical export with a predicate = %v, want invalid_argument", err)
 		}
 		if err := start(exportReq(capture, "other")); connect.CodeOf(err) != connect.CodeInvalidArgument {
 			t.Errorf("another kind = %v, want invalid_argument", err)

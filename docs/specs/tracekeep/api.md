@@ -49,7 +49,7 @@ gRPC for Go clients, JSON over HTTP for the browser, one definition.
 | `PackURL(pack_id)` | a download URL (expiry clamped to the object's deadline, or `pack-superseded`, *Downloads* below) so the VE reads packs with tracepack's own reader; this makes the VE service a privileged reader of packs that hold ciphertext in place (§13) |
 | `QueryRecords(selector, predicates)` | streamed masked records with their SML, capture by capture and hour by hour, each capture opened with its completeness in the window and closed with its unknown tail, withheld captures and unreadable parts in the stream where they fall; the predicates below (*Records* below) |
 | `FindTransaction(capture, seq, hour)` | tracepack's lookup of the transaction of the record at (capture, seq) in hour, over the read set of each hour it reads: its outcome, its records with their roles and SML, and what it could not read (*Records* below) |
-| `StartExport(selector, kind)`, with its job's `GetExport`, `ListExports` and `CancelExport` (*Exports* below) | an asynchronous job producing a **bundle** (tar) under `exports/`, fetched by a download URL (*Downloads* below): one JSONL file **per source pack**, `tracepack-jsonl/1`, `/2` or `/3` by that pack's `format_minor` 0, 1 or 2 (G5-233, G5-270), plus `manifest.json` naming packs, captures, hours, each pack's incompleteness from its read, conflicts, and the filter. `kind=canonical` uses the canonical exporter unfiltered; `kind=filtered` writes the same record schema with the filter applied and is declared non-canonical in the manifest; it is refused until go-secs exports a filtered writer, since the record schema is tracepack's (T-48). A filtered `.tpk` is an extract, a v1.0 non-goal, and is not offered. The compactor deletes a cancelled or failed job's attempts, and a completed bundle at the end of its retention (default 24 h, T-33) |
+| `StartExport(selector, kind)`, with its job's `GetExport`, `ListExports` and `CancelExport` (*Exports* below) | an asynchronous job producing a **bundle** (tar) under `exports/`, fetched by a download URL (*Downloads* below): one JSONL file **per source pack**, `tracepack-jsonl/1`, `/2` or `/3` by that pack's `format_minor` 0, 1 or 2 (G5-233, G5-270), plus `manifest.json` naming packs, captures, hours, each pack's incompleteness from its read, conflicts, and the filter. `kind=canonical` uses the canonical exporter unfiltered; `kind=filtered` writes the same record schema with the filter applied, by tracepack's filtered exporter (T-48, T-77), and is declared non-canonical in the manifest. A filtered `.tpk` is an extract, a v1.0 non-goal, and is not offered. The compactor deletes a cancelled or failed job's attempts, and a completed bundle at the end of its retention (default 24 h, T-33) |
 | `Restore(capture, seq, hour)`, `Digest(digest_key_id, inputs)` | `masking-keys.md` §9; `Restore` returns a record only when every non-excluded copy of `(capture, seq)` is equal, in any hour, the hour naming one that holds a copy (otherwise not found); differing versions are refused as a conflict, an acknowledged one included, and none is selectable (T-42); `Digest` digests a list of inputs under one digest key id (T-44) |
 | admin | policies, processing configurations, key ids (no material), retention, thinning status (tracekeep keeps no holds, T-4); until these are typed operations, §10.4's `policy`, `config` and `key` commands serve them through `Admin(words)` |
 | `Admin(words)` | the `tracekeep admin` command those words name, run by the `api` process, its JSON result returned: the transport of §10.4's commands while that process holds a SQLite catalog |
@@ -107,7 +107,7 @@ A refused request carries a Connect code:
 | `unauthenticated` | no credential, or one auth refuses (§10.2 *Failures*, every reason but `forbidden`) |
 | `permission_denied` | `forbidden`: no role of the principal admits the operation |
 | `invalid_argument` | a selector, a cursor or a pack id that does not parse or breaks the bounds above, a `ListScopeChanges` limit above 10,000, a request that does not decode, a `Restore` or `FindTransaction` hour that is not an hour start, a `QueryRecords` predicate or cursor *Records* refuses, or a `Digest` input its checks refuse (`masking-keys.md` §9), naming the input's index |
-| `unimplemented` | an export of `kind=filtered` (T-48) |
+| `unimplemented` | an admin command on a process that runs none |
 | `not_found` | an export job that is not the principal's or does not exist; a `PackURL` of a pack the catalog does not know, an evicted one included: eviction deletes its hour's rows (`compactor.md` §8.3); a `Restore` whose hour holds no copy of the record; a `FindTransaction` of a capture the catalog does not know |
 | `permission_denied` (exports) | an export operation by a principal with an empty subject |
 | `failed_precondition` | `pack-superseded`, with the error detail `tracekeep.v1.PackSuperseded` naming the pack; a `Restore` of differing versions, with the detail `tracekeep.v1.RecordConflict`, or of a record that is not restorable; a key refused (`masking-keys.md` §9 *Failures*); a `FindTransaction` of a withheld capture, or of a record that is not a transaction's primary and that nothing read explains; a `CancelExport` of a job that has ended |
@@ -261,7 +261,12 @@ A job belongs to its **owner**, the principal's `Via` and subject together (an m
 so two credential sources never share a job, and a principal with an empty subject is refused every export operation as `permission_denied`;
 only the owner reads, lists or cancels a job, and another's answers `not_found`.
 
-- **Start**: `kind` is `canonical`; `filtered` is refused as `unimplemented` (T-48).
+- **Start**: `kind` is `canonical` or `filtered` (T-77).
+  A filtered export takes `QueryRecords`' record predicates, `messages`, `direction`, `kinds` and `include_transport_events`, checked as `QueryRecords` checks them, and no seq range;
+  a canonical one takes none, and a predicate on it is `invalid_argument`.
+  The filter is tracepack's (`tracepack-jsonl.md` §10), so it differs from `QueryRecords`' in two ways:
+  `SxF*` stands for the stream's 256 functions, so it admits a record whose function is available, where `QueryRecords` needs only the stream;
+  and an unobserved record whose header matches is exported, where `QueryRecords` leaves it out of a message predicate.
   The selector is checked as `ListPacks` checks it, its window at most `exports.max_hours` (default 744, a month).
   The read sets of the selected captures' hours are counted from one snapshot, and a selection above `exports.max_packs` packs (default 10,000) or `exports.max_bytes` of pack objects (default 10 GiB) is refused as `resource_exhausted`;
   otherwise the job is created `queued`, an `audit_log` row names the owner, the job and the selector, and its id is answered.
@@ -275,7 +280,7 @@ only the owner reads, lists or cancels a job, and another's answers `not_found`.
   Each `api` replica runs at most `exports.max_running` attempts at once (default 1).
 - **The bundle** is built under `exports.work_dir`, one directory an attempt, removed when the attempt ends however it ends, and any left by a crash removed when the replica's workers start:
   for each selected capture, by origin then id, and each hour of the window, the hour's read set (`catalog.md` §7.3), withheld captures checked at every read set as `QueryRecords` checks them, each configuration decoded once an attempt and never shared between attempts;
-  the **hour is the unit of retry**: its packs are exported one at a time, each whole by tracepack's canonical exporter into a file of its own, `tracepack-jsonl/1`, `/2` or `/3` by its `format_minor`,
+  the **hour is the unit of retry**: its packs are exported one at a time, each by tracepack's exporter, whole or filtered, into a file of its own, `tracepack-jsonl/1`, `/2` or `/3` by its `format_minor`,
   and only once every pack of the hour is exported are the hour's files added to the tar, as `packs/<capture>/<hour>/<pack_id>.jsonl`;
   an object found gone discards the hour's files and exports the hour again from its read set read again, once, as a merge in between may have replaced its packs;
   gone again, the hour's packs are left out and named in the manifest. An exporter's error on the pack's own bytes (tracepack's error of a corrupt or unreadable pack) discards that pack's partial file; its pack is left out and named.
@@ -287,11 +292,13 @@ only the owner reads, lists or cancels a job, and another's answers `not_found`.
   so the manifest says what the bundle holds, apart from the completeness the capture had when the bundle began.
   The bounds hold over what is read: the packs and object bytes the attempt actually exports, an hour read again included, are counted, and passing `exports.max_packs` or `exports.max_bytes` fails the job;
   so does a work directory past `exports.max_bundle_bytes` (default 32 GiB), the JSONL being larger than its packs.
-  `manifest.json` comes last: the kind, `canonical`; the job and the selector; `bundle_built_at`, the time it was written;
+  `manifest.json` comes last: the kind, `canonical` or `filtered`; the job and the selector; a filtered export's predicates, its kinds resolved; `bundle_built_at`, the time it was written;
   each capture with its device, its source and its completeness in the window as `QueryRecords` opens a capture, read when the bundle reached the capture, its conflicts (`suspect`, `confirmed`, `acknowledged`) included whichever hour holds the other version;
   each capture's hours the bundle holds, and those it does not, evicted or left out;
   the withheld captures; each pack with its capture, hour, role, state, `format_minor`, schema, file and its read's incompleteness (tracepack's defects and footer errors); and the packs left out, with their reason.
-  The packs are exported whole, so a pack's file holds records outside the window, which the manifest says.
+  A canonical export writes its packs whole, so a pack's file holds records outside the window, which the manifest says.
+  A filtered one writes each pack's header line unchanged, every redaction entry with it, then the canonical lines of the records within the window, clamped to the hour, that the filter admits, in order;
+  a pack none of whose records is admitted still has its file and its manifest entry, and its incompleteness covers only the blocks the filter read.
   A bundle holds masked packs only, so no clear body: the JSONL carries each payload in base64 and each transport-event or annotation body by name,
   which the tests check on the unpacked JSONL, every base64 field decoded (payloads, header extensions, annotation bodies, redaction entries), against every baseline carrier, with an unmasked control.
 - **No key**: no error, manifest entry, metric label or log line of an export names an object key, a store's errors made keyless as the records reader makes them (`Keyless`);

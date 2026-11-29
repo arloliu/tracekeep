@@ -183,7 +183,7 @@ func benchStore(tb testing.TB, name string) (store.ObjectStore, bool) {
 }
 
 // BenchmarkFlush is Flusher.Flush of one batch on the SQLite catalog (P11's fs puts):
-// its segment written to the working file and synced, reopened, put, registered with its evidence, and each message acknowledged.
+// its segment written to the working file and synced, its budgets checked, put, registered with its evidence, and each message acknowledged.
 //   - Starting state: one admitted capture seeded with seededRanges segments, a store (memory, or fs under a temporary directory) and a counting Msg.
 //   - One iteration flushes n fresh records of the payload's size, disposed outside the timer with seqs after the last iteration's,
 //     so each registers one range above the history and meets no overlap; the batch is new each iteration, since the split sorts its entries in place.

@@ -96,8 +96,9 @@ and the log stage's flushes are phased by lease group; its closed plan's last te
 - An hour whose masked segments merge past the reader's metadata budget stays unmergeable (T-45);
   redaction entries stay in the pack metadata while LS-8 is the baseline (T-76), a format 2.0 reconsidered only if it widens.
 - go-secs plans tracepack v0.16.0 for tracekeep's asks (T-76): masking's hotspots, `Writer.FormatVersion` and `Writer.CheckBudgets`, and `ExportJSONLFiltered`.
-  Once it is tagged, tracekeep's flush drops its reopen for the two Writer calls, which also check the footer and the largest block,
-  and `StartExport` accepts `kind=filtered`.
+  tracekeep's adoption is ready on its own branch against the unreleased commits and waits for the tag:
+  the flush drops its reopen for the two Writer calls, which also check the footer and the largest block,
+  and `StartExport` accepts `kind=filtered` with `QueryRecords`' record predicates (T-77); the web export page stays canonical.
 - Masking's cost at ingest, measured on 2026-10-30 (the measurements are kept outside the repository), leaves these improvements:
   - go-secs, planned for v0.16.0 (T-76): the Writer's format version and budget check, so a flush need not decode a working file's metadata twice (26–53 % of a masked segment's write);
     the AES-SIV cipher built once per key, not once per masked field (35–45 % of `Mask` on many-field records);
@@ -156,7 +157,6 @@ and the log stage's flushes are phased by lease group; its closed plan's last te
     (`compact.quiet_period` must exceed `ingest.flush_interval` + `ingest.ack_wait` + `compact.redelivery_slack`, and the log stage's F must be below `ingest.ack_wait`).
   - Ingest's step is done (T-73): a batch closed early takes its capture's earlier hours along and the earlier hour registers first;
     `TracekeepGapsGrowing` holds for `alerts.gapsFor` (10 min by default, at least F and a flush), since ingest's replicas still register one capture's records out of order.
-- Until tracepack v0.16.0's `ExportJSONLFiltered` is adopted, `StartExport` refuses `kind=filtered` (T-48, T-76).
 - Configuration retirement waits for the first release that needs it.
 - The veq branch `docs/ve/log-service-decisions` (commit 7b8a019) carries the LS-row amendments and V-35;
   it is not merged yet.
