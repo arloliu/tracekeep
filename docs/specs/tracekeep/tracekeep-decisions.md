@@ -564,7 +564,7 @@ it is no longer a candidate, a registration leaves it so, and only an operator's
 its segments stay readable and are evicted on time, and the refusal is counted apart from a failure, raising its own alert.
 The budget stays tracepack's default, since every reader, the VE's included, must agree on it and it bounds their memory.
 Considered and not taken: raising the budget, one merge writing several archives (the format allows one archive a merge), and partitioned merges of an hour's packs (kept in reserve until production rates are measured).
-The lasting fix, redaction entries outside the pack metadata, is a format change asked of go-secs.
+The lasting fix, redaction entries outside the pack metadata, is a format change asked of go-secs (superseded by T-76).
 
 ### T-46 — an SDK change the service uses lands in two pull requests (2026-10-30)
 
@@ -1129,3 +1129,22 @@ Above it, or concentrated, the next step is a reader-side match:
 an `ordering-uncertain` primary matches the reply immediately before it with its System Bytes and a time not before its own,
 a change to go-secs's `tracepack-semantics.md` §7.2 the owner decides whether to ask for;
 it covers control frames and unregistered primaries, adds no fault path, and needs both the mark and the times, which a peer cannot forge alone.
+
+### T-76 — go-secs's answers to tracekeep's three asks (2026-11-29)
+
+go-secs planned tracekeep's three open asks of it (masking's cost, a filtered JSONL writer, redaction entries outside the pack metadata),
+and the owner decided its questions on 2026-11-29.
+**Redaction entries stay in the pack metadata** (go-secs's G5-279 of 2026-10-30, kept):
+moving them out only moves the ceiling unless format 2.0 puts them in each block, and nothing has changed since that ruling.
+LS-8 is still the baseline (T-6), and the ceiling, about 131 masked fields a second for a whole capture-hour, was reached only by a synthetic benchmark.
+So T-45's unmergeable scopes stay the answer; a format 2.0 is reconsidered only if LS-8 widens beyond recipe bodies.
+**go-secs ships the rest as tracepack v0.16.0**:
+masking's hotspots fixed inside its packages, its output byte-identical;
+after a successful `Close`, `(*Writer).FormatVersion()` and `(*Writer).CheckBudgets(ReaderOptions)`,
+which checks the metadata, the footer and the largest block against a reader's budget;
+and `ExportJSONLFiltered`, one pack a call, its header line the canonical one, tracekeep's manifest marking the bundle filtered.
+No cipher or HMAC is reused across records until measured.
+**tracekeep adopts it once tagged**:
+its flush drops the working file's reopen (`internal/ingest/flush.go`) for `CheckBudgets` and `FormatVersion`,
+which also closes a gap of today's reopen, where `Open` refuses on the metadata alone, so a footer or a block over a reader's budget passes unseen;
+and `StartExport` accepts `kind=filtered` (T-48).
