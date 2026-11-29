@@ -512,8 +512,13 @@ message UnreadablePack {
 
 message StartExportRequest {
   Selector selector = 1;
-  // kind is canonical; filtered is refused as unimplemented.
+  // kind is canonical, every pack whole, or filtered, each pack's records within the selector's window and the predicates below (api.md §10.1 *Exports*).
   string kind = 2;
+  // messages, direction, kinds and include_transport_events are QueryRecords' record predicates, taken by kind filtered only.
+  repeated string messages = 3;
+  string direction = 4;
+  repeated string kinds = 5;
+  bool include_transport_events = 6;
 }
 
 message StartExportResponse {

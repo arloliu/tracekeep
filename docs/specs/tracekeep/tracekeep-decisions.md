@@ -1148,3 +1148,14 @@ No cipher or HMAC is reused across records until measured.
 its flush drops the working file's reopen (`internal/ingest/flush.go`) for `CheckBudgets` and `FormatVersion`,
 which also closes a gap of today's reopen, where `Open` refuses on the metadata alone, so a footer or a block over a reader's budget passes unseen;
 and `StartExport` accepts `kind=filtered` (T-48).
+
+### T-77 — a filtered export takes QueryRecords' record predicates (2026-11-29)
+
+`StartExport` carried a selector and a kind, and `api.md` named a filter for `kind=filtered` without defining it (T-48).
+The owner chose on 2026-11-29 that **a filtered export takes `QueryRecords`' record predicates**:
+`messages` (`SxFy` or `SxF*`), `direction`, `kinds` and `include_transport_events`, checked as `QueryRecords` checks them, beside the selector's window applied to each record;
+**no seq range**, which tracepack's filter cannot express, and a canonical export takes no predicate.
+Each pack is written by tracepack v0.16.0's `ExportJSONLFiltered`, its header line unchanged, the manifest naming the export filtered and its predicates, the kinds resolved.
+The filter is tracepack's, so `SxF*` admits a record whose function is available, and an unobserved record whose header matches is exported, both unlike `QueryRecords`.
+**The machine API only**: the web export page keeps starting canonical exports, filtered ones coming later.
+

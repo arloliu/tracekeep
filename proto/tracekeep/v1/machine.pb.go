@@ -3922,10 +3922,15 @@ func (x *UnreadablePack) GetError() string {
 type StartExportRequest struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
 	Selector *Selector              `protobuf:"bytes,1,opt,name=selector,proto3" json:"selector,omitempty"`
-	// kind is canonical; filtered is refused as unimplemented.
-	Kind          string `protobuf:"bytes,2,opt,name=kind,proto3" json:"kind,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	// kind is canonical, every pack whole, or filtered, each pack's records within the selector's window and the predicates below (api.md §10.1 *Exports*).
+	Kind string `protobuf:"bytes,2,opt,name=kind,proto3" json:"kind,omitempty"`
+	// messages, direction, kinds and include_transport_events are QueryRecords' record predicates, taken by kind filtered only.
+	Messages               []string `protobuf:"bytes,3,rep,name=messages,proto3" json:"messages,omitempty"`
+	Direction              string   `protobuf:"bytes,4,opt,name=direction,proto3" json:"direction,omitempty"`
+	Kinds                  []string `protobuf:"bytes,5,rep,name=kinds,proto3" json:"kinds,omitempty"`
+	IncludeTransportEvents bool     `protobuf:"varint,6,opt,name=include_transport_events,json=includeTransportEvents,proto3" json:"include_transport_events,omitempty"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
 }
 
 func (x *StartExportRequest) Reset() {
@@ -3970,6 +3975,34 @@ func (x *StartExportRequest) GetKind() string {
 		return x.Kind
 	}
 	return ""
+}
+
+func (x *StartExportRequest) GetMessages() []string {
+	if x != nil {
+		return x.Messages
+	}
+	return nil
+}
+
+func (x *StartExportRequest) GetDirection() string {
+	if x != nil {
+		return x.Direction
+	}
+	return ""
+}
+
+func (x *StartExportRequest) GetKinds() []string {
+	if x != nil {
+		return x.Kinds
+	}
+	return nil
+}
+
+func (x *StartExportRequest) GetIncludeTransportEvents() bool {
+	if x != nil {
+		return x.IncludeTransportEvents
+	}
+	return false
 }
 
 type StartExportResponse struct {
@@ -4725,10 +4758,14 @@ const file_tracekeep_v1_machine_proto_rawDesc = "" +
 	"\x0eUnreadablePack\x12.\n" +
 	"\x04hour\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x04hour\x12\x17\n" +
 	"\apack_id\x18\x02 \x01(\tR\x06packId\x12\x14\n" +
-	"\x05error\x18\x03 \x01(\tR\x05error\"\\\n" +
+	"\x05error\x18\x03 \x01(\tR\x05error\"\xe6\x01\n" +
 	"\x12StartExportRequest\x122\n" +
 	"\bselector\x18\x01 \x01(\v2\x16.tracekeep.v1.SelectorR\bselector\x12\x12\n" +
-	"\x04kind\x18\x02 \x01(\tR\x04kind\",\n" +
+	"\x04kind\x18\x02 \x01(\tR\x04kind\x12\x1a\n" +
+	"\bmessages\x18\x03 \x03(\tR\bmessages\x12\x1c\n" +
+	"\tdirection\x18\x04 \x01(\tR\tdirection\x12\x14\n" +
+	"\x05kinds\x18\x05 \x03(\tR\x05kinds\x128\n" +
+	"\x18include_transport_events\x18\x06 \x01(\bR\x16includeTransportEvents\",\n" +
 	"\x13StartExportResponse\x12\x15\n" +
 	"\x06job_id\x18\x01 \x01(\tR\x05jobId\")\n" +
 	"\x10GetExportRequest\x12\x15\n" +

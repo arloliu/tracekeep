@@ -17,6 +17,7 @@ import (
 	"testing"
 	"time"
 
+	"connectrpc.com/connect"
 	"github.com/arloliu/go-secs/tracepack"
 	"google.golang.org/protobuf/encoding/protojson"
 
@@ -57,7 +58,12 @@ func unpacked(t *testing.T, path string) map[string][]byte {
 
 func build(t *testing.T, m *masked, capture tracepack.UUID) (map[string][]byte, manifest) {
 	t.Helper()
-	req := &exportRequest{Kind: "canonical", Selector: exportSelector{EquipmentID: equipment, Capture: capture.String(), From: hour * nsPerHour, To: (hour + 2) * nsPerHour}}
+
+	return buildReq(t, m, &exportRequest{Kind: "canonical", Selector: exportSelector{EquipmentID: equipment, Capture: capture.String(), From: hour * nsPerHour, To: (hour + 2) * nsPerHour}})
+}
+
+func buildReq(t *testing.T, m *masked, req *exportRequest) (map[string][]byte, manifest) {
+	t.Helper()
 	path, size, err := m.srv.buildBundle(t.Context(), newID(t), req, t.TempDir())
 	if err != nil {
 		t.Fatal(err)
@@ -410,4 +416,112 @@ func TestExportBundleHourEvictedDuringItsRead(t *testing.T) {
 			t.Errorf("hour = %+v, want it evicted, without packs", h)
 		}
 	})
+}
+
+// lines is a JSONL file's lines, its header first.
+func lines(b []byte) []string {
+	return strings.Split(strings.TrimSuffix(string(b), "\n"), "\n")
+}
+
+// A filtered export writes each pack's header line unchanged and, in order, the canonical lines of the records the window and the predicates admit,
+// and its manifest says it is filtered, with the predicates and their resolved kinds.
+func TestExportBundleFiltered(t *testing.T) {
+	t.Parallel()
+	catalogtest.Engines(t, func(t *testing.T, c *catalog.Catalog) {
+		m := newMasked(t, c)
+		capture := m.admitActive(t)
+		rs := captured(recordsOf(carriers(t), hour))
+		ms, entries := m.mask(t, capture, rs)
+		m.put(t, capture, hour, ms, entries, m.policy())
+		canonical, cman := build(t, m, capture)
+		want := rs[0].HSMSHeader()
+		message := fmt.Sprintf("S%dF%d", want.Stream, want.Function)
+		// The window leaves out seq 1, timed at the hour's first nanosecond.
+		sel := exportSelector{EquipmentID: equipment, Capture: capture.String(), From: hour*nsPerHour + 2, To: (hour + 2) * nsPerHour}
+		files, man := buildReq(t, m, &exportRequest{Kind: "filtered", Selector: sel, Filter: &exportFilter{Messages: []string{message}}})
+		if man.Kind != "filtered" || man.Filter == nil || !slices.Equal(man.Filter.Messages, []string{message}) ||
+			!slices.Equal(man.Filter.Kinds, []string{"data", "control", "annotation"}) || !strings.HasPrefix(man.Note, "not canonical") {
+			t.Fatalf("manifest = %+v, want filtered with its predicates and the default kinds", man)
+		}
+		admitted := 0
+		for i := range rs {
+			h := rs[i].HSMSHeader()
+			if rs[i].TSUTCNs >= sel.From && rs[i].Kind == tracepack.KindData && h.Stream == want.Stream && h.Function == want.Function {
+				admitted++
+			}
+		}
+		if admitted == 0 || admitted == len(rs) {
+			t.Fatalf("%d of %d records admitted: the filter must keep some and drop some", admitted, len(rs))
+		}
+		mp, cp := man.Captures[0].Hours[0].Packs[0], cman.Captures[0].Hours[0].Packs[0]
+		got, all := lines(files[mp.File]), lines(canonical[cp.File])
+		if got[0] != all[0] {
+			t.Error("the filtered file's header line differs from the canonical one's")
+		}
+		// The filtered records are the canonical lines in order, a subsequence.
+		j := 1
+		for _, l := range got[1:] {
+			for j < len(all) && all[j] != l {
+				j++
+			}
+			if j == len(all) {
+				t.Fatalf("filtered line %q is not a canonical line after the previous one", l)
+			}
+			j++
+		}
+		if len(got)-1 != admitted {
+			t.Errorf("%d record lines, want the %d the window and %s admit", len(got)-1, admitted, message)
+		}
+		if sc := scan(t, files, carriers(t)); len(sc.found) != 0 {
+			t.Errorf("the filtered bundle shows %v", sc.found)
+		}
+	})
+}
+
+// SxF* stands for the stream's 256 functions in tracepack's filter, and a filter's predicates are checked as QueryRecords checks them.
+func TestExportFilterOf(t *testing.T) {
+	t.Parallel()
+	f, mf, err := (&exportFilter{Messages: []string{"S6F*", "S1F3"}, Direction: "to_host", IncludeTransportEvents: true}).tracepack()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(f.SF) != 257 || f.SF[0] != (tracepack.SF{Stream: 6}) || f.SF[255] != (tracepack.SF{Stream: 6, Function: 255}) || f.SF[256] != (tracepack.SF{Stream: 1, Function: 3}) {
+		t.Errorf("SF = %d pairs %v…, want S6's 256 functions then S1F3", len(f.SF), f.SF[:2])
+	}
+	if !slices.Equal(f.Dirs, []tracepack.Dir{tracepack.DirEquipmentToHost}) || f.TimeFrom != nil || f.TimeTo != nil ||
+		!slices.Equal(mf.Kinds, []string{"data", "control", "annotation", "transport-event"}) {
+		t.Errorf("filter %+v, manifest %+v", f, mf)
+	}
+	for _, m := range []*tkv1.StartExportRequest{
+		{Kind: "canonical", Messages: []string{"S1F1"}},
+		{Kind: "canonical", IncludeTransportEvents: true},
+		{Kind: "filtered", Messages: []string{"S1"}},
+		{Kind: "filtered", Direction: "up"},
+		{Kind: "filtered", Kinds: []string{"record"}},
+		{Kind: "other"},
+	} {
+		if _, err := exportFilterOf(m); connect.CodeOf(err) != connect.CodeInvalidArgument {
+			t.Errorf("exportFilterOf(%v) = %v, want invalid_argument", m, err)
+		}
+	}
+	if f, err := exportFilterOf(&tkv1.StartExportRequest{Kind: "canonical"}); f != nil || err != nil {
+		t.Errorf("canonical = %v, %v; want no filter", f, err)
+	}
+	// The job's row keeps the predicates as requested, and a canonical row none.
+	in := &tkv1.StartExportRequest{Kind: "filtered", Messages: []string{"S6F*"}, Kinds: []string{"data"}}
+	f2, err := exportFilterOf(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := json.Marshal(&exportRequest{Kind: "filtered", Filter: f2})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var back exportRequest
+	if err := json.Unmarshal(b, &back); err != nil || back.Filter == nil || !slices.Equal(back.Filter.Messages, in.Messages) || !slices.Equal(back.Filter.Kinds, in.Kinds) {
+		t.Errorf("row %s decodes to %+v, %v", b, back.Filter, err)
+	}
+	if b, _ := json.Marshal(&exportRequest{Kind: "canonical"}); strings.Contains(string(b), "filter") {
+		t.Errorf("a canonical row %s names a filter", b)
+	}
 }

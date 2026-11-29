@@ -21,6 +21,7 @@ import (
 	"github.com/arloliu/tracekeep/internal/catalog"
 	"github.com/arloliu/tracekeep/internal/records"
 	"github.com/arloliu/tracekeep/internal/store"
+	tkv1 "github.com/arloliu/tracekeep/proto/tracekeep/v1"
 )
 
 // ExportBounds bound an export job (api.md §10.1 *Exports*); zero fields take the defaults.
@@ -88,6 +89,74 @@ func workFailed(err error) error {
 type exportRequest struct {
 	Selector exportSelector `json:"selector"`
 	Kind     string         `json:"kind"`
+	// Filter is a filtered export's predicates as requested; nil for a canonical one.
+	Filter *exportFilter `json:"filter,omitempty"`
+}
+
+// exportFilter is a filtered export's record predicates, QueryRecords' without its seq range (api.md §10.1 *Exports*, T-77).
+type exportFilter struct {
+	Messages               []string `json:"messages,omitempty"`
+	Direction              string   `json:"direction,omitempty"`
+	Kinds                  []string `json:"kinds,omitempty"`
+	IncludeTransportEvents bool     `json:"include_transport_events,omitempty"`
+}
+
+// exportFilterOf checks m's kind and predicates: a canonical export takes none, and a filtered one's are checked as QueryRecords checks them.
+func exportFilterOf(m *tkv1.StartExportRequest) (*exportFilter, error) {
+	f := &exportFilter{Messages: m.GetMessages(), Direction: m.GetDirection(), Kinds: m.GetKinds(), IncludeTransportEvents: m.GetIncludeTransportEvents()}
+	switch m.GetKind() {
+	case "canonical":
+		if len(f.Messages) > 0 || f.Direction != "" || len(f.Kinds) > 0 || f.IncludeTransportEvents {
+			return nil, invalid("record predicates need kind filtered")
+		}
+
+		return nil, nil //nolint:nilnil // a canonical export has no filter
+	case "filtered":
+		if _, err := f.parse(); err != nil {
+			return nil, err
+		}
+
+		return f, nil
+	default:
+		return nil, invalid("kind is not canonical or filtered")
+	}
+}
+
+// parse is f as the reader's predicates, checked as QueryRecords checks them.
+func (f *exportFilter) parse() (*recordQuery, error) {
+	q := &recordQuery{}
+	err := q.predicates(&tkv1.QueryRecordsRequest{Messages: f.Messages, Direction: f.Direction, Kinds: f.Kinds, IncludeTransportEvents: f.IncludeTransportEvents})
+
+	return q, err
+}
+
+// tracepack is f as tracepack's filter, its time range left to each hour (api.md §10.1 *Exports*):
+// SxF* becomes the stream's 256 functions, so it matches a record whose function is available, unlike QueryRecords'.
+func (f *exportFilter) tracepack() (tracepack.Filter, manifestFilter, error) {
+	q, err := f.parse()
+	if err != nil {
+		return tracepack.Filter{}, manifestFilter{}, err
+	}
+	tf := tracepack.Filter{Kinds: q.base.Kinds, Dirs: q.base.Dirs}
+	mf := manifestFilter{Messages: f.Messages, Direction: f.Direction}
+	for _, m := range q.base.Messages {
+		if !m.AnyFunction {
+			tf.SF = append(tf.SF, tracepack.SF{Stream: m.Stream, Function: m.Function})
+			continue
+		}
+		for fn := range 256 {
+			tf.SF = append(tf.SF, tracepack.SF{Stream: m.Stream, Function: uint8(fn)}) //nolint:gosec // below 256
+		}
+	}
+	for _, k := range q.base.Kinds {
+		for name, kind := range kindNames {
+			if kind == k {
+				mf.Kinds = append(mf.Kinds, name)
+			}
+		}
+	}
+
+	return tf, mf, nil
 }
 
 type exportSelector struct {
@@ -114,9 +183,11 @@ func (r *exportRequest) selector() (catalog.Selector, error) {
 
 // manifest is a bundle's manifest.json.
 type manifest struct {
-	Kind          string            `json:"kind"`
-	Job           string            `json:"job"`
-	Selector      exportSelector    `json:"selector"`
+	Kind     string         `json:"kind"`
+	Job      string         `json:"job"`
+	Selector exportSelector `json:"selector"`
+	// Filter is a filtered export's predicates, its kinds resolved; absent from a canonical one.
+	Filter        *manifestFilter   `json:"filter,omitempty"`
 	BundleBuiltAt string            `json:"bundle_built_at"`
 	Note          string            `json:"note"`
 	Captures      []manifestCapture `json:"captures"`
@@ -135,6 +206,13 @@ type manifestHour struct {
 	Evicted bool           `json:"evicted,omitempty"`
 	Packs   []manifestPack `json:"packs,omitempty"`
 	LeftOut []leftOut      `json:"left_out,omitempty"`
+}
+
+// manifestFilter is a filtered export's predicates as its packs were filtered.
+type manifestFilter struct {
+	Messages  []string `json:"messages,omitempty"`
+	Direction string   `json:"direction,omitempty"`
+	Kinds     []string `json:"kinds"`
 }
 
 type manifestPack struct {
@@ -166,6 +244,9 @@ type bundle struct {
 	manifest manifest
 	// configs decides the attempt's configurations, each once, never shared with another attempt.
 	configs configs
+	// filter is a filtered export's filter, its time range unset, and from and to its window; nil exports each pack whole.
+	filter   *tracepack.Filter
+	from, to int64
 }
 
 // buildBundle writes job's bundle for req into dir/bundle.tar and returns its path and size.
@@ -186,11 +267,19 @@ func (s *Server) buildBundle(ctx context.Context, job tracepack.UUID, req *expor
 		}
 	}()
 	b := &bundle{
-		s: s, bounds: s.Exports.Bounds.withDefaults(), dir: dir, configs: configs{s: s},
+		s: s, bounds: s.Exports.Bounds.withDefaults(), dir: dir, configs: configs{s: s}, from: sel.From, to: sel.To,
 		manifest: manifest{
 			Kind: "canonical", Job: job.String(), Selector: req.Selector,
 			Note: "each pack is exported whole, so a pack's file holds the records of its hour outside the window too",
 		},
+	}
+	if req.Kind == "filtered" {
+		f, mf, err := cmp.Or(req.Filter, &exportFilter{}).tracepack()
+		if err != nil {
+			return "", 0, err
+		}
+		b.filter, b.manifest.Kind, b.manifest.Filter = &f, "filtered", &mf
+		b.manifest.Note = "not canonical: each pack's file holds its header line unchanged and only the records within the window that the filter admits"
 	}
 	// The tar's own bytes, headers, padding and trailer, count against the work directory's bound as the JSONL's do.
 	b.tar = tar.NewWriter(&limited{w: f, b: b})
@@ -391,7 +480,14 @@ func (b *bundle) pack(ctx context.Context, rs *catalog.ReadSet, p *catalog.ReadP
 		return mp, false, workFailed(err)
 	}
 	lw := &limited{w: f, b: b}
-	res, err := tracepack.ExportJSONL(ctx, r, lw)
+	var filter tracepack.Filter
+	if b.filter != nil {
+		// The window clamped to the hour, so its range is never empty or reversed.
+		filter = *b.filter
+		from, to := max(b.from, rs.Hour*hourNS), min(b.to, (rs.Hour+1)*hourNS)
+		filter.TimeFrom, filter.TimeTo = &from, &to
+	}
+	res, err := tracepack.ExportJSONLFiltered(ctx, r, filter, lw)
 	if lw.err != nil {
 		err = lw.err // the bound or the work file, whatever the exporter made of it
 	}

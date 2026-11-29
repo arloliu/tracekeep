@@ -32,12 +32,9 @@ func (s *Server) StartExport(ctx context.Context, req *connect.Request[tkv1.Star
 	if err != nil {
 		return nil, err
 	}
-	switch req.Msg.GetKind() {
-	case "canonical":
-	case "filtered":
-		return nil, connect.NewError(connect.CodeUnimplemented, errors.New("kind=filtered waits for a filtered writer of go-secs (T-48)"))
-	default:
-		return nil, invalid("kind is not canonical")
+	filter, err := exportFilterOf(req.Msg)
+	if err != nil {
+		return nil, err
 	}
 	sel, err := selector(req.Msg.GetSelector())
 	if err != nil {
@@ -50,7 +47,7 @@ func (s *Server) StartExport(ctx context.Context, req *connect.Request[tkv1.Star
 	if err := s.countSelection(ctx, sel, bounds); err != nil {
 		return nil, err
 	}
-	r := exportRequest{Kind: "canonical", Selector: exportSelector{EquipmentID: sel.EquipmentID, Devices: sel.Devices, Sources: sel.Sources, From: sel.From, To: sel.To}}
+	r := exportRequest{Kind: req.Msg.GetKind(), Filter: filter, Selector: exportSelector{EquipmentID: sel.EquipmentID, Devices: sel.Devices, Sources: sel.Sources, From: sel.From, To: sel.To}}
 	if sel.Capture != nil {
 		r.Selector.Capture = sel.Capture.String()
 	}
