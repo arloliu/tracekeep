@@ -80,6 +80,10 @@ The traffic and parking streams and the claim bucket take `bus.replicas` (T-71),
 a lost feed server's return, with its storage and wiped, is tested under the log stage's real check (T-70).
 The hour flush (T-72, T-73, T-74) is done (#135, #139, #141, #143, #144): an hour's change flushes no earlier hour,
 and the log stage's flushes are phased by lease group; its closed plan's last text, with its load cells, is at 2b26073.
+tracepack v0.16.0, go-secs's answer to tracekeep's asks (T-76), is adopted:
+masking's hotspots fixed inside tracepack (`Mask` on a many-field record 36 % faster, 65 % fewer allocations, by go-secs's numbers),
+the flush checks a segment's budgets with the Writer, not a reopen, its footer and largest block now included,
+and `StartExport` accepts `kind=filtered` with `QueryRecords`' record predicates (T-77), the web export page still canonical.
 
 ## Open items
 
@@ -95,17 +99,7 @@ and the log stage's flushes are phased by lease group; its closed plan's last te
   go-secs's lifecycle transitions, reported after the frames around them, flag records at a connection's teardown too.
 - An hour whose masked segments merge past the reader's metadata budget stays unmergeable (T-45);
   redaction entries stay in the pack metadata while LS-8 is the baseline (T-76), a format 2.0 reconsidered only if it widens.
-- go-secs plans tracepack v0.16.0 for tracekeep's asks (T-76): masking's hotspots, `Writer.FormatVersion` and `Writer.CheckBudgets`, and `ExportJSONLFiltered`.
-  tracekeep's adoption is ready on its own branch against the unreleased commits and waits for the tag:
-  the flush drops its reopen for the two Writer calls, which also check the footer and the largest block,
-  and `StartExport` accepts `kind=filtered` with `QueryRecords`' record predicates (T-77); the web export page stays canonical.
-- Masking's cost at ingest, measured on 2026-10-30 (the measurements are kept outside the repository), leaves these improvements:
-  - go-secs, planned for v0.16.0 (T-76): the Writer's format version and budget check, so a flush need not decode a working file's metadata twice (26–53 % of a masked segment's write);
-    the AES-SIV cipher built once per key, not once per masked field (35–45 % of `Mask` on many-field records);
-    no plaintext copy for a single contiguous range, and fewer allocations in the item walker;
-    the HMAC, already built once per `Mask` call, and the cipher are not reused across records until measured.
-  - tracekeep: a capture key derived once per fetch batch, or a derived-key cache, was closed by phase 5 on its numbers
-    (masking adds about 4 µs a message, `Dispose` 31 against 27 µs; T-56), `masking-keys.md` §9 unchanged.
+- Reusing the AES-SIV cipher and the HMAC across records, which tracepack v0.16.0 builds once per `Mask` call, waits for a measurement that shows it matters (T-76).
 - The feed stream's cost is its acknowledgements (`logfeed.md` §15.10):
   each loads and removes its message under the stream's lock, and a flush acknowledges up to a flush interval's worth of held entries at once.
   Measured on 2026-11-08 on one host with the owner's fleet, 24,752 entries a second over 32 groups (the measurements are kept outside the repository):
