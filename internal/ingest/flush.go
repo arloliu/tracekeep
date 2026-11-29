@@ -53,7 +53,7 @@ type Flusher struct {
 	Log *slog.Logger
 	// LocalStore reports a Store whose calls are local file work, the fs store's, which a context does not interrupt.
 	LocalStore bool
-	// Reader is what the working file is reopened with: zero takes the budgets every reader of a pack opens with.
+	// Reader holds the budgets a written segment is checked against: zero takes those every reader of a pack opens with.
 	Reader tracepack.ReaderOptions
 
 	// hooks are the package's test seams, each between two side effects of a flush; an error is a crash there.
@@ -386,17 +386,13 @@ func (f *Flusher) write(w *os.File, b *Batch, capture *catalog.Capture, cfg *Con
 	if _, err := tw.Close(); err != nil {
 		return 0, refusal(err)
 	}
-	size, err := w.Seek(0, io.SeekEnd)
-	if err != nil {
-		return 0, err
+	// Every reader's budget: a pack's metadata, footer or block over it is refused like the Writer's own validation (ingest.md §6.1).
+	if err := tw.CheckBudgets(f.Reader); err != nil {
+		return 0, refusal(err)
 	}
-	// Opened with every reader's budget: metadata over it is refused like the Writer's own validation (ingest.md §6.1).
-	r, err := tracepack.Open(context.Background(), w, size, f.Reader)
-	if err != nil {
-		return 0, refusal(fmt.Errorf("reopen the working file: %w", err))
-	}
+	_, minor := tw.FormatVersion()
 
-	return r.Header().FormatMinor, nil
+	return minor, nil
 }
 
 // errWrite marks a batch the Writer refused: deterministic, unlike a failed put or a failed working file (ingest.md §6.1 `write-failure`).
@@ -413,7 +409,7 @@ func (e *refusalError) Unwrap() []error { return []error{errWrite, e.err} }
 
 // refusals are the Writer's validation errors; any other error, such as the working file's, is transient.
 var refusals = []error{
-	// Every input refusal of the Writer carries ErrRefused (tracepack G5-286), and the reopen's budget ErrReadLimit.
+	// Every input refusal of the Writer carries ErrRefused (tracepack G5-286), and a reader's budget CheckBudgets' ErrReadLimit.
 	tracepack.ErrRefused, tracepack.ErrReadLimit,
 }
 

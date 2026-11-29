@@ -122,7 +122,7 @@ so an expired `start` that admission has just admitted terminates as beyond-rete
 | a key the record's masking needs is refused (`keys.Refused`: a binding mismatch, a key id undeclared or of another kind, material malformed, short or missing at its pinned version, `masking-keys.md` §9) | deferred indefinitely, so parked; alert `key-binding-mismatch` or `key-refused`; the key's other records follow it | parked count, `deferred_messages{reason=key-refused}` |
 | a key the record's masking needs is unavailable (the provider unreachable, its deadline passed, its credential refused) | nak with delay; the key resolves at a later delivery | `deferred_messages{reason=key-unavailable}` |
 | a claim-check record whose header declares a `payload_len` above `ingest.max_record_bytes`, its version unresolved | a resource refusal, never malformed (T-52): deferred indefinitely without fetching its object, so parked; alert `too-large`; it waits until the bound is raised or an operator terminates the version | parked count, `deferred_messages{reason=too-large}` |
-| write or put fails | no ack; the batch is retried by redelivery; a record whose batch fails the `Writer`'s validation, or the reader's metadata budget at the reopen (§6.2), three times, whichever batch held it, is deterministic: alert `write-failure`, the batch's messages stay deferred, operator | open incident |
+| write or put fails | no ack; the batch is retried by redelivery; a record whose batch fails the `Writer`'s validation, or a reader's budget once it is written (§6.2), three times, whichever batch held it, is deterministic: alert `write-failure`, the batch's messages stay deferred, operator | open incident |
 
 Nothing is auto-terminated after N deliveries; every terminal action is one of the rows above or an operator's.
 
@@ -162,7 +162,7 @@ the cases prove the decision, the schedules prove the re-reads under the capture
 - **The metadata budget**: a segment's redaction entries are its metadata, which every reader opens within a budget (tracepack's default, 64 MiB),
   so a batch closes, due at once, before the record whose entries would take their estimated encoded size past half of it,
   and that record opens the next batch of its key;
-  a segment whose metadata still exceeds the budget when its working file is reopened is the `Writer`'s refusal (§6.1 *write or put fails*), never a transient failure.
+  a segment whose metadata, footer or a block still exceeds a reader's budget once written (the `Writer`'s `CheckBudgets`, T-76) is the `Writer`'s refusal (§6.1 *write or put fails*), never a transient failure.
   The segments of one hour may still exceed it together, which leaves their scope unmergeable (`compactor.md` §8.1, T-45).
 - **Conflicts**: equal seq with different bytes are both kept,
   as [FMT I-12] and [STO §4] *Merge* require of every component:
@@ -206,7 +206,7 @@ the cases prove the decision, the schedules prove the re-reads under the capture
   on a stop, the batches still due share one budget, `ingest.stop_timeout`, and one not flushed within it is left to redelivery.
   Any error of a remote call, its deadline included, is an unknown outcome:
   an object the flush may have put is left to reconciliation and the orphan pass (`storage.md` §5.4), never deleted by the flush, and acknowledgement still follows registration.
-  The local file work (the working file's writes, sync and reopen, and the `fs` store) is not interrupted:
+  The local file work (the working file's writes and sync, and the `fs` store) is not interrupted:
   a flush waits for it, so nothing outlives the flush that owns its batch's memory and files, and work that outlasts its bound is logged and counted in `flush_stalls_total`.
 - The log stage's flushes (`logfeed.md` §15.7) batch, mask and are bounded as this section states; they register one equipment's segments in one transaction and pass no delivery evidence.
 
