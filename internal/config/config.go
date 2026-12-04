@@ -366,8 +366,9 @@ func Dev(dir, url string, flush time.Duration) (*Config, error) {
 	return &c, nil
 }
 
-// maxRecordBytes is HSMS's largest message, 4 GiB, the most ingest.max_record_bytes may be.
-const maxRecordBytes = 4 << 30
+// maxRecordBytes is the most ingest.max_record_bytes may be (T-78): a reader's block budget, tracepack's 256 MiB,
+// less 1 MiB for the record's header and its block's framing, since a segment holding a block past that budget is refused whole.
+const maxRecordBytes = 255 << 20
 
 // checkMaxima refuses a value past its key's maximum (T-53), and a JWKS fetch interval not below its TTL.
 func (c *Config) checkMaxima() []error {
@@ -394,7 +395,7 @@ func (c *Config) checkMaxima() []error {
 		errs = append(errs, fmt.Errorf("auth.oidc.fetch_interval %s must be below auth.oidc.jwks_ttl %s", o.FetchInterval, o.JWKSTTL))
 	}
 	if n := c.Ingest.MaxRecordBytes.Int64(); n > maxRecordBytes {
-		errs = append(errs, fmt.Errorf("ingest.max_record_bytes %d must be at most 4 GiB, HSMS's largest message", n))
+		errs = append(errs, fmt.Errorf("ingest.max_record_bytes %d must be at most 255 MiB, below a reader's block budget (T-78)", n))
 	}
 
 	return errs

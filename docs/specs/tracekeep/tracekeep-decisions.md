@@ -702,7 +702,7 @@ A download whose client is gone counts under 499; one cut after its status is se
 and `Close` cuts emission off before one final report (`producer.md` §4.3 *Diagnostics*).
 **The service's bus connection logs** its loss, restoration, asynchronous errors and a close with an error, each server redacted.
 **A link without TLS** is warned of once at a role's start, the bus by its connection's TLS state and the store by an `http://` endpoint (`650-perf-sec.md`).
-**New maxima**: `auth.oidc.leeway` 5 min, session lifetime 24 h, login lifetime 1 h, token exchange 1 min, `jwks_ttl` 24 h, its fetch interval 1 h and below the TTL, `keys.vault.timeout` 1 min, `ingest.stop_timeout` 10 min, `ingest.max_record_bytes` 4 GiB.
+**New maxima**: `auth.oidc.leeway` 5 min, session lifetime 24 h, login lifetime 1 h, token exchange 1 min, `jwks_ttl` 24 h, its fetch interval 1 h and below the TTL, `keys.vault.timeout` 1 min, `ingest.stop_timeout` 10 min, `ingest.max_record_bytes` 4 GiB (superseded by T-78).
 **A retried catalog transaction** waits a random time under a cap doubling from 10 ms to 1 s and stops before a further run once 16 runs are made or 30 s have passed, never cutting a run in flight (`catalog.md` §7.2).
 **Discovery and the JWKS** are refreshed in the background by a request past half their TTL, under the verifier's own context, which its `Close` cancels and joins;
 a failed fetch is logged by fields, never its text (`api.md` §10.2).
@@ -1158,4 +1158,14 @@ The owner chose on 2026-11-29 that **a filtered export takes `QueryRecords`' rec
 Each pack is written by tracepack v0.16.0's `ExportJSONLFiltered`, its header line unchanged, the manifest naming the export filtered and its predicates, the kinds resolved.
 The filter is tracepack's, so `SxF*` admits a record whose function is available, and an unobserved record whose header matches is exported, both unlike `QueryRecords`.
 **The machine API only**: the web export page keeps starting canonical exports, filtered ones coming later.
+
+### T-78 — ingest.max_record_bytes stays within a reader's block budget (2026-12-04)
+
+With tracepack v0.16.0 the flush checks a written segment against every reader's budgets, its blocks included (T-76),
+and refuses one past them, so a record whose block passes tracepack's 256 MiB block budget would make its whole batch a `write-failure`, its other records with it;
+before, such a segment was stored and its block read as incomplete by every reader.
+The owner chose on 2026-12-04 **to bound `ingest.max_record_bytes` at 255 MiB**, the block budget less 1 MiB for the record's header and its block's framing,
+in place of 4 GiB, HSMS's largest message (T-53):
+a larger claim payload is deferred unfetched and parked as too-large, alone, as one above the configured bound always was.
+The default, 64 MiB, is unchanged.
 

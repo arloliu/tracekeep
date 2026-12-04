@@ -196,7 +196,7 @@ func TestMaxima(t *testing.T) {
 		{"auth.oidc.fetch_interval", "auth:\n  oidc:\n    jwks_ttl: 1m\n    fetch_interval: 59s\n", "auth:\n  oidc:\n    jwks_ttl: 1m\n    fetch_interval: 1m\n"},
 		{"keys.vault.timeout", "keys:\n  vault:\n    timeout: 1m\n", "keys:\n  vault:\n    timeout: 1m1s\n"},
 		{"ingest.stop_timeout", "ingest:\n  stop_timeout: 10m\n", "ingest:\n  stop_timeout: 10m1s\n"},
-		{"ingest.max_record_bytes", "ingest:\n  max_record_bytes: 4GiB\n", "ingest:\n  max_record_bytes: 4294967297\n"},
+		{"ingest.max_record_bytes", "ingest:\n  max_record_bytes: 255MiB\n", "ingest:\n  max_record_bytes: 267386881\n"},
 	} {
 		if _, err := Load(write(t, minimal+tc.at)); err != nil {
 			t.Errorf("%s at its maximum = %v", tc.key, err)
