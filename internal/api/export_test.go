@@ -136,6 +136,20 @@ func TestExportRefusalsAndExpiry(t *testing.T) {
 		if err := start(withPredicate); connect.CodeOf(err) != connect.CodeInvalidArgument {
 			t.Errorf("a canonical export with a predicate = %v, want invalid_argument", err)
 		}
+		// A filtered job is started as filtered, then cancelled.
+		filtered := exportReq(capture, "filtered")
+		filtered.Messages = []string{"S1F*"}
+		if resp, err := m.cl.StartExport(t.Context(), withToken(filtered, exporterToken)); err != nil {
+			t.Errorf("kind=filtered = %v", err)
+		} else {
+			job, err := m.cl.GetExport(t.Context(), withToken(&tkv1.GetExportRequest{JobId: resp.Msg.GetJobId()}, exporterToken))
+			if err != nil || job.Msg.GetKind() != "filtered" {
+				t.Errorf("the filtered job = %v, %v; want kind filtered", job, err)
+			}
+			if _, err := m.cl.CancelExport(t.Context(), withToken(&tkv1.CancelExportRequest{JobId: resp.Msg.GetJobId()}, exporterToken)); err != nil {
+				t.Fatal(err)
+			}
+		}
 		if err := start(exportReq(capture, "other")); connect.CodeOf(err) != connect.CodeInvalidArgument {
 			t.Errorf("another kind = %v, want invalid_argument", err)
 		}

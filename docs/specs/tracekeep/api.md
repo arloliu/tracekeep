@@ -262,8 +262,9 @@ so two credential sources never share a job, and a principal with an empty subje
 only the owner reads, lists or cancels a job, and another's answers `not_found`.
 
 - **Start**: `kind` is `canonical` or `filtered` (T-77).
-  A filtered export takes `QueryRecords`' record predicates, `messages`, `direction`, `kinds` and `include_transport_events`, checked as `QueryRecords` checks them, and no seq range;
+  A filtered export takes `QueryRecords`' record predicates, `messages`, `direction`, `kinds` and `include_transport_events`, checked as `QueryRecords` checks them, at most 64 messages, and no seq range;
   a canonical one takes none, and a predicate on it is `invalid_argument`.
+  A job whose stored request no longer parses fails, never retried.
   The filter is tracepack's (`tracepack-jsonl.md` §10), so it differs from `QueryRecords`' in two ways:
   `SxF*` stands for the stream's 256 functions, so it admits a record whose function is available, where `QueryRecords` needs only the stream;
   and an unobserved record whose header matches is exported, where `QueryRecords` leaves it out of a message predicate.

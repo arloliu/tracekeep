@@ -141,6 +141,8 @@ func (s *Server) runAttempt(ctx context.Context, dir string, cl *catalog.Claim) 
 		return s.fail(ctx, a, err.Error())
 	case errors.Is(err, records.ErrWithheld):
 		return s.fail(ctx, a, "the capture is withheld")
+	case errors.Is(err, errRequest):
+		return s.fail(ctx, a, errRequest.Error())
 	case err != nil:
 		return "", err
 	}
