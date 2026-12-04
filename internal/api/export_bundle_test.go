@@ -434,59 +434,118 @@ func TestExportBundleFiltered(t *testing.T) {
 		ms, entries := m.mask(t, capture, rs)
 		m.put(t, capture, hour, ms, entries, m.policy())
 		canonical, cman := build(t, m, capture)
-		want := rs[0].HSMSHeader()
-		message := fmt.Sprintf("S%dF%d", want.Stream, want.Function)
-		// The window leaves out seq 1, timed at the hour's first nanosecond.
-		sel := exportSelector{EquipmentID: equipment, Capture: capture.String(), From: hour*nsPerHour + 2, To: (hour + 2) * nsPerHour}
-		files, man := buildReq(t, m, &exportRequest{Kind: "filtered", Selector: sel, Filter: &exportFilter{Messages: []string{message}}})
-		if man.Kind != "filtered" || man.Filter == nil || !slices.Equal(man.Filter.Messages, []string{message}) ||
-			!slices.Equal(man.Filter.Kinds, []string{"data", "control", "annotation"}) || !strings.HasPrefix(man.Note, "not canonical") {
-			t.Fatalf("manifest = %+v, want filtered with its predicates and the default kinds", man)
-		}
-		admitted := 0
-		for i := range rs {
-			h := rs[i].HSMSHeader()
-			if rs[i].TSUTCNs >= sel.From && rs[i].Kind == tracepack.KindData && h.Stream == want.Stream && h.Function == want.Function {
-				admitted++
+		all := lines(canonical[cman.Captures[0].Hours[0].Packs[0].File])
+		// The window leaves out seq 1 and the last seq, each record timed seq nanoseconds into the hour.
+		sel := exportSelector{EquipmentID: equipment, Capture: capture.String(), From: hour*nsPerHour + 2, To: hour*nsPerHour + int64(len(rs))}
+		inWindow := func(r *tracepack.Record) bool { return r.TSUTCNs >= sel.From && r.TSUTCNs < sel.To }
+		top := topMessage(rs, inWindow)
+		message := fmt.Sprintf("S%dF%d", top.Stream, top.Function)
+		for _, tc := range []struct {
+			filter exportFilter
+			kinds  []string
+			admits func(r *tracepack.Record) bool
+		}{
+			{exportFilter{Messages: []string{message}}, []string{"data", "control", "annotation"}, func(r *tracepack.Record) bool {
+				h := r.HSMSHeader()
+				return r.Kind == tracepack.KindData && h.Stream == top.Stream && h.Function == top.Function
+			}},
+			{exportFilter{Kinds: []string{"data"}}, []string{"data"}, func(r *tracepack.Record) bool { return r.Kind == tracepack.KindData }},
+		} {
+			files, man := buildReq(t, m, &exportRequest{Kind: "filtered", Selector: sel, Filter: &tc.filter})
+			if man.Kind != "filtered" || man.Filter == nil || !slices.Equal(man.Filter.Messages, tc.filter.Messages) ||
+				!slices.Equal(man.Filter.Kinds, tc.kinds) || !strings.HasPrefix(man.Note, "not canonical") {
+				t.Fatalf("manifest = %+v, want filtered with %+v and kinds %v", man, tc.filter, tc.kinds)
+			}
+			want := admittedSeqs(rs, func(r *tracepack.Record) bool { return inWindow(r) && tc.admits(r) })
+			if len(want) == 0 || len(want) == len(rs) {
+				t.Fatalf("%+v admits %d of %d records: it must keep some and drop some", tc.filter, len(want), len(rs))
+			}
+			got := lines(files[man.Captures[0].Hours[0].Packs[0].File])
+			if got[0] != all[0] {
+				t.Errorf("%+v: the header line differs from the canonical one", tc.filter)
+			}
+			// The records are canonical lines in their order, those of the admitted seqs.
+			if seqs := subsequenceSeqs(t, all, got[1:]); !slices.Equal(seqs, want) {
+				t.Errorf("%+v exported seqs %v, want %v", tc.filter, seqs, want)
+			}
+			if sc := scan(t, files, carriers(t)); len(sc.found) != 0 {
+				t.Errorf("the filtered bundle shows %v", sc.found)
 			}
 		}
-		if admitted == 0 || admitted == len(rs) {
-			t.Fatalf("%d of %d records admitted: the filter must keep some and drop some", admitted, len(rs))
+		// A pack none of whose records is admitted keeps its file, its header line alone.
+		none, nman := buildReq(t, m, &exportRequest{Kind: "filtered", Selector: sel, Filter: &exportFilter{Messages: []string{"S255F255"}}})
+		if np := nman.Captures[0].Hours[0].Packs; len(np) != 1 || len(lines(none[np[0].File])) != 1 {
+			t.Errorf("a pack admitting nothing: manifest %+v", np)
 		}
-		mp, cp := man.Captures[0].Hours[0].Packs[0], cman.Captures[0].Hours[0].Packs[0]
-		got, all := lines(files[mp.File]), lines(canonical[cp.File])
-		if got[0] != all[0] {
-			t.Error("the filtered file's header line differs from the canonical one's")
-		}
-		// The filtered records are the canonical lines in order, a subsequence.
-		j := 1
-		for _, l := range got[1:] {
-			for j < len(all) && all[j] != l {
-				j++
-			}
-			if j == len(all) {
-				t.Fatalf("filtered line %q is not a canonical line after the previous one", l)
-			}
-			j++
-		}
-		if len(got)-1 != admitted {
-			t.Errorf("%d record lines, want the %d the window and %s admit", len(got)-1, admitted, message)
-		}
-		if sc := scan(t, files, carriers(t)); len(sc.found) != 0 {
-			t.Errorf("the filtered bundle shows %v", sc.found)
+		// A stored filter that does not parse fails the job, never retried.
+		if _, _, err := m.srv.buildBundle(t.Context(), newID(t), &exportRequest{Kind: "filtered", Selector: sel, Filter: &exportFilter{Direction: "up"}}, t.TempDir()); !errors.Is(err, errRequest) {
+			t.Errorf("a stored filter that does not parse = %v, want errRequest", err)
 		}
 	})
+}
+
+// topMessage is the stream and function the most data records in rs that in admits carry.
+func topMessage(rs []tracepack.Record, in func(*tracepack.Record) bool) tracepack.SF {
+	counts := map[tracepack.SF]int{}
+	var top tracepack.SF
+	for i := range rs {
+		if h := rs[i].HSMSHeader(); rs[i].Kind == tracepack.KindData && in(&rs[i]) {
+			sf := tracepack.SF{Stream: h.Stream, Function: h.Function}
+			if counts[sf]++; counts[sf] > counts[top] {
+				top = sf
+			}
+		}
+	}
+
+	return top
+}
+
+// admittedSeqs is the seqs of the records of rs that admits keeps, in order.
+func admittedSeqs(rs []tracepack.Record, admits func(*tracepack.Record) bool) []uint64 {
+	var seqs []uint64
+	for i := range rs {
+		if admits(&rs[i]) {
+			seqs = append(seqs, rs[i].Seq)
+		}
+	}
+
+	return seqs
+}
+
+// subsequenceSeqs checks that recs are lines of all after its header, in all's order, and returns their seqs.
+func subsequenceSeqs(t *testing.T, all, recs []string) []uint64 {
+	t.Helper()
+	seqs := make([]uint64, 0, len(recs))
+	k := 1
+	for _, l := range recs {
+		for k < len(all) && all[k] != l {
+			k++
+		}
+		if k == len(all) {
+			t.Fatalf("line %q is not a canonical line after the previous one", l)
+		}
+		k++
+		var v struct {
+			Seq uint64 `json:"seq,string"`
+		}
+		if err := json.Unmarshal([]byte(l), &v); err != nil {
+			t.Fatal(err)
+		}
+		seqs = append(seqs, v.Seq)
+	}
+
+	return seqs
 }
 
 // SxF* stands for the stream's 256 functions in tracepack's filter, and a filter's predicates are checked as QueryRecords checks them.
 func TestExportFilterOf(t *testing.T) {
 	t.Parallel()
-	f, mf, err := (&exportFilter{Messages: []string{"S6F*", "S1F3"}, Direction: "to_host", IncludeTransportEvents: true}).tracepack()
+	f, mf, err := (&exportFilter{Messages: []string{"S6F*", "S1F3", "S6F11", "S1F3"}, Direction: "to_host", IncludeTransportEvents: true}).tracepack()
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(f.SF) != 257 || f.SF[0] != (tracepack.SF{Stream: 6}) || f.SF[255] != (tracepack.SF{Stream: 6, Function: 255}) || f.SF[256] != (tracepack.SF{Stream: 1, Function: 3}) {
-		t.Errorf("SF = %d pairs %v…, want S6's 256 functions then S1F3", len(f.SF), f.SF[:2])
+		t.Errorf("SF = %d pairs %v…, want S6's 256 functions then S1F3, each once", len(f.SF), f.SF[:2])
 	}
 	if !slices.Equal(f.Dirs, []tracepack.Dir{tracepack.DirEquipmentToHost}) || f.TimeFrom != nil || f.TimeTo != nil ||
 		!slices.Equal(mf.Kinds, []string{"data", "control", "annotation", "transport-event"}) {
@@ -499,6 +558,7 @@ func TestExportFilterOf(t *testing.T) {
 		{Kind: "filtered", Direction: "up"},
 		{Kind: "filtered", Kinds: []string{"record"}},
 		{Kind: "other"},
+		{Kind: "filtered", Messages: slices.Repeat([]string{"S1F*"}, maxExportMessages+1)},
 	} {
 		if _, err := exportFilterOf(m); connect.CodeOf(err) != connect.CodeInvalidArgument {
 			t.Errorf("exportFilterOf(%v) = %v, want invalid_argument", m, err)

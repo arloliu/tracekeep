@@ -101,6 +101,12 @@ type exportFilter struct {
 	IncludeTransportEvents bool     `json:"include_transport_events,omitempty"`
 }
 
+// maxExportMessages bounds a filtered export's messages, each SxF* standing for 256 pairs of tracepack's filter.
+const maxExportMessages = 64
+
+// errRequest marks a job's stored request that does not parse, which no attempt can export.
+var errRequest = errors.New("the request does not parse")
+
 // exportFilterOf checks m's kind and predicates: a canonical export takes none, and a filtered one's are checked as QueryRecords checks them.
 func exportFilterOf(m *tkv1.StartExportRequest) (*exportFilter, error) {
 	f := &exportFilter{Messages: m.GetMessages(), Direction: m.GetDirection(), Kinds: m.GetKinds(), IncludeTransportEvents: m.GetIncludeTransportEvents()}
@@ -122,8 +128,11 @@ func exportFilterOf(m *tkv1.StartExportRequest) (*exportFilter, error) {
 	}
 }
 
-// parse is f as the reader's predicates, checked as QueryRecords checks them.
+// parse is f as the reader's predicates, checked as QueryRecords checks them, its messages at most maxExportMessages.
 func (f *exportFilter) parse() (*recordQuery, error) {
+	if len(f.Messages) > maxExportMessages {
+		return nil, invalid("%d messages, at most %d", len(f.Messages), maxExportMessages)
+	}
 	q := &recordQuery{}
 	err := q.predicates(&tkv1.QueryRecordsRequest{Messages: f.Messages, Direction: f.Direction, Kinds: f.Kinds, IncludeTransportEvents: f.IncludeTransportEvents})
 
@@ -139,13 +148,20 @@ func (f *exportFilter) tracepack() (tracepack.Filter, manifestFilter, error) {
 	}
 	tf := tracepack.Filter{Kinds: q.base.Kinds, Dirs: q.base.Dirs}
 	mf := manifestFilter{Messages: f.Messages, Direction: f.Direction}
+	seen := map[tracepack.SF]bool{}
+	add := func(sf tracepack.SF) {
+		if !seen[sf] {
+			seen[sf] = true
+			tf.SF = append(tf.SF, sf)
+		}
+	}
 	for _, m := range q.base.Messages {
 		if !m.AnyFunction {
-			tf.SF = append(tf.SF, tracepack.SF{Stream: m.Stream, Function: m.Function})
+			add(tracepack.SF{Stream: m.Stream, Function: m.Function})
 			continue
 		}
 		for fn := range 256 {
-			tf.SF = append(tf.SF, tracepack.SF{Stream: m.Stream, Function: uint8(fn)}) //nolint:gosec // below 256
+			add(tracepack.SF{Stream: m.Stream, Function: uint8(fn)}) //nolint:gosec // below 256
 		}
 	}
 	for _, k := range q.base.Kinds {
@@ -253,7 +269,7 @@ type bundle struct {
 func (s *Server) buildBundle(ctx context.Context, job tracepack.UUID, req *exportRequest, dir string) (string, int64, error) {
 	sel, err := req.selector()
 	if err != nil {
-		return "", 0, err
+		return "", 0, fmt.Errorf("%w: %w", errRequest, err)
 	}
 	path := filepath.Join(dir, "bundle.tar")
 	f, err := s.create(path)
@@ -276,7 +292,7 @@ func (s *Server) buildBundle(ctx context.Context, job tracepack.UUID, req *expor
 	if req.Kind == "filtered" {
 		f, mf, err := cmp.Or(req.Filter, &exportFilter{}).tracepack()
 		if err != nil {
-			return "", 0, err
+			return "", 0, fmt.Errorf("%w: %w", errRequest, err)
 		}
 		b.filter, b.manifest.Kind, b.manifest.Filter = &f, "filtered", &mf
 		b.manifest.Note = "not canonical: each pack's file holds its header line unchanged and only the records within the window that the filter admits"
