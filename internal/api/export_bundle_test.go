@@ -564,10 +564,17 @@ func TestExportFilterOf(t *testing.T) {
 			t.Errorf("exportFilterOf(%v) = %v, want invalid_argument", m, err)
 		}
 	}
+	if f, err := exportFilterOf(&tkv1.StartExportRequest{Kind: "filtered", Messages: slices.Repeat([]string{"S1F*"}, maxExportMessages)}); f == nil || err != nil {
+		t.Errorf("exactly %d messages = %v, %v; want accepted", maxExportMessages, f, err)
+	}
 	if f, err := exportFilterOf(&tkv1.StartExportRequest{Kind: "canonical"}); f != nil || err != nil {
 		t.Errorf("canonical = %v, %v; want no filter", f, err)
 	}
-	// The job's row keeps the predicates as requested, and a canonical row none.
+}
+
+// The job's row keeps a filtered export's predicates as requested, and a canonical row none.
+func TestExportFilterRow(t *testing.T) {
+	t.Parallel()
 	in := &tkv1.StartExportRequest{Kind: "filtered", Messages: []string{"S6F*"}, Kinds: []string{"data"}}
 	f2, err := exportFilterOf(in)
 	if err != nil {

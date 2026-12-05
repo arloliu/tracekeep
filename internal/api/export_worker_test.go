@@ -119,6 +119,31 @@ func TestExportWorkerFails(t *testing.T) {
 	})
 }
 
+// A job whose stored filter does not parse fails with errRequest's reason, not retried at each lease.
+func TestExportWorkerFailsARequestThatDoesNotParse(t *testing.T) {
+	t.Parallel()
+	catalogtest.Engines(t, func(t *testing.T, c *catalog.Catalog) {
+		m := newMasked(t, c)
+		capture := m.admitActive(t)
+		req, err := json.Marshal(exportRequest{
+			Kind: "filtered", Filter: &exportFilter{Direction: "up"},
+			Selector: exportSelector{EquipmentID: equipment, Capture: capture.String(), From: hour * nsPerHour, To: (hour + 1) * nsPerHour},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		job := newID(t)
+		if err := c.CreateExport(t.Context(), job, testOwner, req, catalog.AuditEntry{Actor: testOwner, Action: "export-start"}); err != nil {
+			t.Fatal(err)
+		}
+		workers(t, m)
+		j := await(t, c, job)
+		if j.State != catalog.ExportFailed || j.Reason == nil || *j.Reason != errRequest.Error() || j.Fence != 1 {
+			t.Errorf("a job whose filter does not parse = %+v, want failed by its first attempt with %q", j, errRequest.Error())
+		}
+	})
+}
+
 // A job whose lease lapses mid-attempt is claimed again at the next fence and completes there; the first attempt changes nothing.
 func TestExportWorkerAfterALapse(t *testing.T) {
 	t.Parallel()
