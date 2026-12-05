@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ErrorNote } from "@/errors";
 import type { ExportJob, Selector } from "@/gen/tracekeep/v1/machine_pb";
 import { useMe } from "@/me";
-import { selectorOf, windowOf, type SelectorSearch } from "@/selector";
+import { selectorOf, windowOf, type RecordsSearch } from "@/selector";
 import { Time } from "@/time";
 
 // ended are the states a job leaves no more; expired is a done job too near its deadline for a URL.
@@ -49,14 +49,17 @@ function SelectorText({ sel }: { sel: Selector | undefined }) {
   );
 }
 
-// ExportLink starts a new export of a page's selector and window, for a principal whose roles admit exports.
-export function ExportLink({ search, from, to }: { search: SelectorSearch; from: Date; to: Date }) {
+// ExportLink starts a new export of a page's selector and window, with the records page's predicates, for a principal whose roles admit exports.
+export function ExportLink({ search, from, to }: { search: RecordsSearch; from: Date; to: Date }) {
   const me = useMe();
   if (!can.export(me) || search.equipment === undefined) return null;
   return (
     <Link
       to="/exports/new"
-      search={{ equipment: search.equipment, devices: search.devices, sources: search.sources, capture: search.capture, from: from.toISOString(), to: to.toISOString() }}
+      search={{
+        equipment: search.equipment, devices: search.devices, sources: search.sources, capture: search.capture, from: from.toISOString(), to: to.toISOString(),
+        messages: search.messages, dir: search.dir, kinds: search.kinds, events: search.events, seqFrom: search.seqFrom, seqTo: search.seqTo,
+      }}
       className="text-sm text-primary underline-offset-4 hover:underline"
     >
       Export this selection…
@@ -77,6 +80,7 @@ export function Exports() {
         <TableRow>
           <TableHead>Job</TableHead>
           <TableHead>State</TableHead>
+          <TableHead>Kind</TableHead>
           <TableHead>Selection</TableHead>
           <TableHead>Created</TableHead>
           <TableHead>Ended</TableHead>
@@ -92,6 +96,7 @@ export function Exports() {
               </Link>
             </TableCell>
             <TableCell><StateBadge state={j.state} /></TableCell>
+            <TableCell>{j.kind}</TableCell>
             <TableCell><SelectorText sel={j.selector} /></TableCell>
             <TableCell><Time ts={j.created} /></TableCell>
             <TableCell><Time ts={j.ended} /></TableCell>
@@ -103,7 +108,26 @@ export function Exports() {
   );
 }
 
-// NewExport confirms the selector and window a page passed before StartExport, kind canonical.
+// predicatesOf is search's QueryRecords predicates a filtered export takes (T-77), none without any; a seq range is not one of them.
+function predicatesOf(s: RecordsSearch) {
+  if (s.messages === undefined && s.dir === undefined && s.kinds === undefined && s.events !== true) return undefined;
+  return { messages: s.messages ?? [], direction: s.dir ?? "", kinds: s.kinds ?? [], includeTransportEvents: s.events ?? false };
+}
+
+function PredicatesText({ p }: { p: NonNullable<ReturnType<typeof predicatesOf>> }) {
+  const parts = [
+    p.messages.length > 0 ? `messages ${p.messages.join(", ")}` : "every message",
+    p.direction !== "" ? p.direction : "both directions",
+    p.kinds.length > 0 ? `kinds ${p.kinds.join(", ")}` : "every kind",
+  ];
+  if (p.includeTransportEvents) parts.push("with transport events");
+  return <span>{parts.join(" · ")}</span>;
+}
+
+type Kind = "filtered" | "canonical";
+
+// NewExport confirms the selector and window a page passed before StartExport:
+// kind canonical, or, with the records page's predicates, filtered by them unless canonical is chosen.
 export function NewExport() {
   const search = useSearch({ from: "/exports/new" });
   const machine = useMachine();
@@ -112,8 +136,12 @@ export function NewExport() {
   // A preset is resolved once, so the job exports the window confirmed.
   const [now] = useState(() => Date.now());
   const sel = search.equipment === undefined ? undefined : selectorOf(search, windowOf(search, now));
+  const predicates = predicatesOf(search);
+  const [kind, setKind] = useState<Kind>(predicates === undefined ? "canonical" : "filtered");
   const start = useMutation({
-    mutationFn: async (s: Selector) => (await machine.startExport({ selector: s, kind: "canonical" })).jobId,
+    // A canonical export takes no predicate, which the server refuses.
+    mutationFn: async (s: Selector) =>
+      (await machine.startExport(kind === "filtered" && predicates !== undefined ? { selector: s, kind, ...predicates } : { selector: s, kind: "canonical" })).jobId,
     onSuccess: (jobId) => {
       void client.invalidateQueries({ queryKey: ["exports"] });
       void navigate({ to: "/exports/$jobId", params: { jobId } });
@@ -126,7 +154,28 @@ export function NewExport() {
       <p className="text-sm">
         <SelectorText sel={sel} />
       </p>
-      <p className="text-sm text-muted-foreground">The bundle holds the masked packs of every selected capture's hours in the window, with their manifest.</p>
+      {predicates !== undefined && (
+        <fieldset className="space-y-1 text-sm">
+          <legend className="font-medium">Kind</legend>
+          {(["filtered", "canonical"] as const).map((k) => (
+            <label key={k} className="flex items-center gap-2">
+              <input type="radio" name="kind" value={k} checked={kind === k} onChange={() => { setKind(k); }} />
+              {k === "filtered" ? <span>Filtered: <PredicatesText p={predicates} /></span> : "Canonical: the whole hours, without the predicates"}
+            </label>
+          ))}
+        </fieldset>
+      )}
+      {kind === "canonical" ? (
+        <p className="text-sm text-muted-foreground">The bundle holds the masked packs of every selected capture's hours in the window, with their manifest.</p>
+      ) : (
+        <p className="text-sm text-muted-foreground">
+          The bundle holds each selected capture's records in the window that match, as JSONL with their manifest, not canonical packs.
+          tracepack's filter differs from the records list: SxF* admits a record whose function is available, and an unobserved record whose header matches is exported.
+        </p>
+      )}
+      {(search.seqFrom !== undefined || search.seqTo !== undefined) && (
+        <p className="text-sm text-muted-foreground">The records page's seq range is not applied: an export takes none.</p>
+      )}
       {start.isError && <ErrorNote error={start.error} />}
       <Button disabled={start.isPending} onClick={() => { start.mutate(sel); }}>
         Start export
@@ -168,6 +217,8 @@ export function ExportPage() {
         Export <span className="font-mono text-sm">{j.jobId}</span> <StateBadge state={j.state} />
       </h2>
       <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-sm">
+        <dt className="text-muted-foreground">Kind</dt>
+        <dd>{j.kind}</dd>
         <dt className="text-muted-foreground">Selection</dt>
         <dd><SelectorText sel={j.selector} /></dd>
         <dt className="text-muted-foreground">Created</dt>

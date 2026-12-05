@@ -78,6 +78,7 @@ test("a new job starts from the browser's selection, confirmed before StartExpor
   await userEvent.click(await screen.findByRole("link", { name: "Export this selection…" }));
   expect(await screen.findByText(/T-1 · eq-a · gw-a/)).toBeInTheDocument();
   expect(started).toHaveLength(0);
+  expect(screen.queryByRole("radio")).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Start export" }));
   await waitFor(() => { expect(router.state.location.pathname).toBe(`/exports/${jobID}`); });
   expect(started[0]?.kind).toBe("canonical");
@@ -86,6 +87,60 @@ test("a new job starts from the browser's selection, confirmed before StartExpor
   expect(started[0]?.selector?.sources).toEqual(["gw-a"]);
   expect(started[0]?.selector?.from?.seconds).toBe(selector.from.seconds);
   expect(started[0]?.selector?.to?.seconds).toBe(selector.to.seconds);
+});
+
+const recordsURL =
+  "/records?equipment=T-1&capture=0192f1a0-0000-7000-8000-00000000000c&from=2026-10-31T08%3A00%3A00.000Z&to=2026-10-31T09%3A00%3A00.000Z" +
+  "&messages=%5B%22S6F11%22%2C%22S2F*%22%5D&dir=to_host&kinds=%5B%22data%22%5D&events=true&seqFrom=%2210%22";
+
+test("a new job from the records takes their predicates, kind filtered, and says their seq range is not applied", async () => {
+  const started: StartExportRequest[] = [];
+  const { router } = renderApp(
+    recordsURL,
+    answers([], [job("queued")], {
+      async *queryRecords() {
+        yield await Promise.resolve({ items: [], end: { records: 0n } });
+      },
+      startExport(req) {
+        started.push(req);
+        return { jobId: jobID };
+      },
+    }),
+  );
+  await userEvent.click(await screen.findByRole("link", { name: "Export this selection…" }));
+  expect(await screen.findByRole("radio", { name: /Filtered/ })).toBeChecked();
+  expect(screen.getByText("messages S6F11, S2F* · to_host · kinds data · with transport events")).toBeInTheDocument();
+  expect(screen.getByText(/seq range is not applied/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Start export" }));
+  await waitFor(() => { expect(router.state.location.pathname).toBe(`/exports/${jobID}`); });
+  expect(started).toHaveLength(1);
+  expect(started[0]?.kind).toBe("filtered");
+  expect(started[0]?.messages).toEqual(["S6F11", "S2F*"]);
+  expect(started[0]?.direction).toBe("to_host");
+  expect(started[0]?.kinds).toEqual(["data"]);
+  expect(started[0]?.includeTransportEvents).toBe(true);
+  expect(started[0]?.selector?.captureId).toBe("0192f1a0-0000-7000-8000-00000000000c");
+});
+
+test("canonical chosen over the records' predicates starts a job carrying none", async () => {
+  const started: StartExportRequest[] = [];
+  renderApp(
+    "/exports/new?equipment=T-1&from=2026-10-31T08%3A00%3A00.000Z&to=2026-10-31T09%3A00%3A00.000Z&messages=%5B%22S6F11%22%5D&kinds=%5B%22data%22%5D",
+    answers([], [job("queued")], {
+      startExport(req) {
+        started.push(req);
+        return { jobId: jobID };
+      },
+    }),
+  );
+  await userEvent.click(await screen.findByRole("radio", { name: /Canonical/ }));
+  await userEvent.click(screen.getByRole("button", { name: "Start export" }));
+  await waitFor(() => { expect(started).toHaveLength(1); });
+  expect(started[0]?.kind).toBe("canonical");
+  expect(started[0]?.messages).toEqual([]);
+  expect(started[0]?.kinds).toEqual([]);
+  expect(started[0]?.direction).toBe("");
+  expect(started[0]?.includeTransportEvents).toBe(false);
 });
 
 test("without the exporter role the pages offer no export", async () => {
