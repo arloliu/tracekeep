@@ -82,7 +82,7 @@ The hour flush (T-72, T-73, T-74) is done (#135, #139, #141, #143, #144): an hou
 and the log stage's flushes are phased by lease group; its closed plan's last text, with its load cells, is at 2b26073.
 tracepack v0.16.0, go-secs's answer to tracekeep's asks (T-76), is adopted:
 masking's hotspots fixed inside tracepack (`Mask` on a many-field record 36 % faster, 65 % fewer allocations, by go-secs's numbers),
-the flush checks a segment's budgets with the Writer, not a reopen, its footer and largest block now included,
+the flush and the log stage check a segment's budgets with the Writer, not a reopen, its footer and largest block now included,
 and `StartExport` accepts `kind=filtered` with `QueryRecords`' record predicates (T-77), the web export page still canonical.
 
 ## Open items
@@ -100,12 +100,7 @@ and `StartExport` accepts `kind=filtered` with `QueryRecords`' record predicates
 - An hour whose masked segments merge past the reader's metadata budget stays unmergeable (T-45);
   redaction entries stay in the pack metadata while LS-8 is the baseline (T-76), a format 2.0 reconsidered only if it widens.
 - Reusing the AES-SIV cipher and the HMAC across records, which tracepack v0.16.0 builds once per `Mask` call, waits for a measurement that shows it matters (T-76).
-- The log stage's segment (`internal/logfeed/converter.go`) still reopens its working file to read the format minor and check the reader's budgets;
-  it is to take the Writer's `CheckBudgets` and `FormatVersion` as the ingest flush does, which also checks its footer and largest block.
-  Its records stay far below the budgets today.
 - The web export page starts canonical exports only; a filtered export (T-77) is reachable through the machine API alone.
-- Tests left by #147's review: a stored request that does not parse failing its job through the worker's attempt (tested only at `buildBundle`),
-  and a filtered export of exactly 64 messages accepted.
 - The feed stream's cost is its acknowledgements (`logfeed.md` §15.10):
   each loads and removes its message under the stream's lock, and a flush acknowledges up to a flush interval's worth of held entries at once.
   Measured on 2026-11-08 on one host with the owner's fleet, 24,752 entries a second over 32 groups (the measurements are kept outside the repository):
