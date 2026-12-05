@@ -597,11 +597,14 @@ and shows times in the browser's zone with their offset, or in UTC by a switch t
   changing a filter or leaving the page cancels the stream, which is not shown as a failure.
   A cursor stays in the page and never in its URL, so every record in the list follows its capture's start, which names the capture `FindTransaction` needs.
   A capture's start whose completeness was truncated says so and links to the browser, where `ListPacks` gives it whole.
-- **Exports** (`/exports`): the principal's jobs by `ListExports`, newest first, with state, window and selector, created, ended and size;
+- **Exports** (`/exports`): the principal's jobs by `ListExports`, newest first, with state, kind, window and selector, created, ended and size;
   a job's page (`/exports/<job id>`) polls `GetExport` every 2 s while the job has not ended, and cancels it by `CancelExport`.
   A done job's download asks `GetExport` again when it is chosen and opens the URL that answer carries, so the page never offers a URL that expired while it stayed open;
   an answer in state `expired` says the bundle can no longer be downloaded.
-  A new job starts from the browser's or the records' selector and window, confirmed on `/exports/new` before `StartExport` (kind `canonical`).
+  A new job starts from the browser's or the records' selector and window, confirmed on `/exports/new` before `StartExport`:
+  kind `canonical`, or, from the records with predicates, kind `filtered` by them, preselected, or `canonical` without them (T-79);
+  the page says a filtered bundle is JSONL and not canonical, that tracepack's filter differs from the records list, and that a seq range is not applied.
+  The list and a job's page show the job's kind.
 The restore and admin pages come later (T-48).
 
 **Development.**
