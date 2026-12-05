@@ -1157,7 +1157,7 @@ The owner chose on 2026-11-29 that **a filtered export takes `QueryRecords`' rec
 **no seq range**, which tracepack's filter cannot express, and a canonical export takes no predicate.
 Each pack is written by tracepack v0.16.0's `ExportJSONLFiltered`, its header line unchanged, the manifest naming the export filtered and its predicates, the kinds resolved.
 The filter is tracepack's, so `SxF*` admits a record whose function is available, and an unobserved record whose header matches is exported, both unlike `QueryRecords`.
-**The machine API only**: the web export page keeps starting canonical exports, filtered ones coming later.
+**The machine API only**: the web export page keeps starting canonical exports, filtered ones coming later (superseded by T-79).
 
 ### T-78 — ingest.max_record_bytes stays within a reader's block budget (2026-12-04)
 
@@ -1169,3 +1169,11 @@ in place of 4 GiB, HSMS's largest message (T-53):
 a larger claim payload is deferred unfetched and parked as too-large, alone, as one above the configured bound always was.
 The default, 64 MiB, is unchanged.
 
+### T-79 — the web export page starts filtered exports (2026-12-05)
+
+T-77 left filtered exports to the machine API.
+The owner asked on 2026-12-05 for the follow-ups of tracepack v0.16.0's adoption to be done, the web export page's filtered export among them.
+The records page's export link passes its predicates, and `/exports/new` offers kind `filtered` by them, preselected, or `canonical` without them;
+the browser's link, which has none, starts canonical exports as before.
+The page says the bundle is JSONL and not canonical, that tracepack's filter differs from the records list (T-77), and that the records page's seq range is not applied.
+The job list and a job's page show its kind; `ExportJob` does not carry the predicates, so neither shows them.
