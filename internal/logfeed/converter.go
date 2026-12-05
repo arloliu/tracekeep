@@ -926,16 +926,16 @@ func (c *Converter) segment(ctx context.Context, b *batch) (*catalog.Pack, strin
 	if _, err := tw.Close(); err != nil {
 		return nil, w.Name(), fmt.Errorf("%w: close: %w", ErrGiveUp, err)
 	}
+	// Every reader's budget: a segment's metadata, footer or block over it is given up as the Writer's own validation is.
+	if err := tw.CheckBudgets(tracepack.ReaderOptions{}); err != nil {
+		return nil, w.Name(), fmt.Errorf("%w: budgets: %w", ErrGiveUp, err)
+	}
+	_, formatMinor := tw.FormatVersion()
+	minor := int(formatMinor)
 	size, err := w.Seek(0, io.SeekEnd)
 	if err != nil {
 		return nil, w.Name(), err
 	}
-	// The working file reopened with every reader's budget gives the format minor the writer chose.
-	r, err := tracepack.Open(ctx, w, size, tracepack.ReaderOptions{})
-	if err != nil {
-		return nil, w.Name(), fmt.Errorf("%w: reopen: %w", ErrGiveUp, err)
-	}
-	minor := int(r.Header().FormatMinor)
 	first := b.records[0]
 	key, err := tracepack.SegmentKey(c.KeyPrefix, b.c.key.EquipmentID, b.c.id, first.Seq, id)
 	if err != nil {
