@@ -122,6 +122,18 @@ test("a new job from the records takes their predicates, kind filtered, and says
   expect(started[0]?.selector?.captureId).toBe("0192f1a0-0000-7000-8000-00000000000c");
 });
 
+test("a new search without predicates is confirmed again, canonical", async () => {
+  const { router } = renderApp(
+    "/exports/new?equipment=T-1&from=2026-10-31T08%3A00%3A00.000Z&to=2026-10-31T09%3A00%3A00.000Z&messages=%5B%22S6F11%22%5D",
+    answers([], [job("queued")]),
+  );
+  expect(await screen.findByRole("radio", { name: /Filtered/ })).toBeChecked();
+  await router.navigate({ to: "/exports/new", search: { equipment: "T-1", from: "2026-10-31T08:00:00.000Z", to: "2026-10-31T09:00:00.000Z" } });
+  expect(await screen.findByText(/masked packs/)).toBeInTheDocument();
+  expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+  expect(screen.queryByText(/as JSONL/)).not.toBeInTheDocument();
+});
+
 test("canonical chosen over the records' predicates starts a job carrying none", async () => {
   const started: StartExportRequest[] = [];
   renderApp(

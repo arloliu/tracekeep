@@ -110,6 +110,14 @@ export interface RecordsSearch extends SelectorSearch {
   seqTo?: string;
 }
 
+// predicatesOf is s's QueryRecords record predicates, as the records page asks them and a filtered export takes them (T-77); a seq range is not one.
+export function predicatesOf(s: RecordsSearch) {
+  return { messages: s.messages ?? [], direction: s.dir ?? "", kinds: s.kinds ?? [], includeTransportEvents: s.events ?? false };
+}
+
+// hasPredicates says whether s names any record predicate.
+export const hasPredicates = (s: RecordsSearch) => s.messages !== undefined || s.dir !== undefined || s.kinds !== undefined || s.events === true;
+
 const seq = (v: unknown) => {
   const s = scalar(v);
   return s !== undefined && /^\d{1,20}$/.test(s) && BigInt(s) < 2n ** 64n ? BigInt(s).toString() : undefined;

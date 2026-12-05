@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { ErrorNote } from "@/errors";
 import type { ExportJob, Selector } from "@/gen/tracekeep/v1/machine_pb";
 import { useMe } from "@/me";
-import { selectorOf, windowOf, type RecordsSearch } from "@/selector";
+import { hasPredicates, predicatesOf, selectorOf, windowOf, type RecordsSearch } from "@/selector";
 import { Time } from "@/time";
 
 // ended are the states a job leaves no more; expired is a done job too near its deadline for a URL.
@@ -108,17 +108,11 @@ export function Exports() {
   );
 }
 
-// predicatesOf is search's QueryRecords predicates a filtered export takes (T-77), none without any; a seq range is not one of them.
-function predicatesOf(s: RecordsSearch) {
-  if (s.messages === undefined && s.dir === undefined && s.kinds === undefined && s.events !== true) return undefined;
-  return { messages: s.messages ?? [], direction: s.dir ?? "", kinds: s.kinds ?? [], includeTransportEvents: s.events ?? false };
-}
-
-function PredicatesText({ p }: { p: NonNullable<ReturnType<typeof predicatesOf>> }) {
+function PredicatesText({ p }: { p: ReturnType<typeof predicatesOf> }) {
   const parts = [
     p.messages.length > 0 ? `messages ${p.messages.join(", ")}` : "every message",
     p.direction !== "" ? p.direction : "both directions",
-    p.kinds.length > 0 ? `kinds ${p.kinds.join(", ")}` : "every kind",
+    `kinds ${(p.kinds.length > 0 ? p.kinds : ["data", "control", "annotation"]).join(", ")}`,
   ];
   if (p.includeTransportEvents) parts.push("with transport events");
   return <span>{parts.join(" · ")}</span>;
@@ -128,15 +122,20 @@ type Kind = "filtered" | "canonical";
 
 // NewExport confirms the selector and window a page passed before StartExport:
 // kind canonical, or, with the records page's predicates, filtered by them unless canonical is chosen.
+// A new search is a new confirmation, its kind and preset resolved again.
 export function NewExport() {
   const search = useSearch({ from: "/exports/new" });
+  return <ConfirmExport key={JSON.stringify(search)} search={search} />;
+}
+
+function ConfirmExport({ search }: { search: RecordsSearch }) {
   const machine = useMachine();
   const navigate = useNavigate();
   const client = useQueryClient();
   // A preset is resolved once, so the job exports the window confirmed.
   const [now] = useState(() => Date.now());
   const sel = search.equipment === undefined ? undefined : selectorOf(search, windowOf(search, now));
-  const predicates = predicatesOf(search);
+  const predicates = hasPredicates(search) ? predicatesOf(search) : undefined;
   const [kind, setKind] = useState<Kind>(predicates === undefined ? "canonical" : "filtered");
   const start = useMutation({
     // A canonical export takes no predicate, which the server refuses.
