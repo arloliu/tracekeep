@@ -14,7 +14,7 @@ import { ErrorNote } from "@/errors";
 import { ExportLink } from "@/exports";
 import type { CaptureStart, Completeness, HSMSHeader, Incomplete, Record as TkRecord, UnknownTail } from "@/gen/tracekeep/v1/machine_pb";
 import { cn } from "@/lib/utils";
-import { directions, kinds, selectorOf, windowOf, type RecordsSearch, type Window } from "@/selector";
+import { directions, kinds, predicatesOf, selectorOf, windowOf, type RecordsSearch, type Window } from "@/selector";
 import { useRecordStream, type RecordsRequest, type Row, type Stream } from "@/stream";
 import { fromInput, inputValue, Time, useZone } from "@/time";
 
@@ -46,10 +46,7 @@ export function Records() {
 export function requestOf(s: RecordsSearch, w: Window): RecordsRequest {
   return {
     selector: selectorOf(s, w),
-    messages: s.messages ?? [],
-    direction: s.dir ?? "",
-    kinds: s.kinds ?? [],
-    includeTransportEvents: s.events ?? false,
+    ...predicatesOf(s),
     seqFrom: s.seqFrom === undefined ? undefined : BigInt(s.seqFrom),
     seqTo: s.seqTo === undefined ? undefined : BigInt(s.seqTo),
   };
