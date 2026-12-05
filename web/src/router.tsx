@@ -44,7 +44,7 @@ const exportsRoute = createRoute({
 const newExportRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/exports/new",
-  validateSearch: validateSelector,
+  validateSearch: validateRecords,
   component: () => (
     <Allowed role="exporter">
       <NewExport />
