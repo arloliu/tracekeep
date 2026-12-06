@@ -260,7 +260,7 @@ func TestNoStaticFallback(t *testing.T) {
 func TestAuthorize(t *testing.T) {
 	t.Parallel()
 	admits := map[string][]string{
-		OpListDevices: {RolePackReader, RoleViewer}, OpListCaptures: {RolePackReader, RoleViewer}, OpListScopeChanges: {RolePackReader, RoleViewer},
+		OpListDevices: {RolePackReader, RoleViewer}, OpListEquipment: {RolePackReader, RoleViewer}, OpListCaptures: {RolePackReader, RoleViewer}, OpListScopeChanges: {RolePackReader, RoleViewer},
 		OpListPacks: {RolePackReader, RoleViewer}, OpPackURL: {RolePackReader},
 		OpDigest: {RoleScorer}, OpRestore: {RoleRestorer}, OpExport: {RoleExporter}, OpAdmin: {RoleAdmin},
 		OpQueryRecords: {RoleViewer}, OpFindTransaction: {RoleViewer},

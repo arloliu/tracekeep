@@ -33,6 +33,20 @@ func (s *Server) ListDevices(ctx context.Context, req *connect.Request[tkv1.List
 	return connect.NewResponse(out), nil
 }
 
+// ListEquipment implements tracekeepv1connect.MachineServiceHandler.
+func (s *Server) ListEquipment(ctx context.Context, _ *connect.Request[tkv1.ListEquipmentRequest]) (*connect.Response[tkv1.ListEquipmentResponse], error) {
+	equipment, err := s.Catalog.ListEquipment(ctx)
+	if err != nil {
+		return nil, failed(err)
+	}
+	out := &tkv1.ListEquipmentResponse{Equipment: make([]*tkv1.Equipment, 0, len(equipment))}
+	for _, e := range equipment {
+		out.Equipment = append(out.Equipment, &tkv1.Equipment{EquipmentId: e.ID, LastRecord: optTS(e.LastRecordNS)})
+	}
+
+	return connect.NewResponse(out), nil
+}
+
 // ListCaptures implements tracekeepv1connect.MachineServiceHandler.
 func (s *Server) ListCaptures(ctx context.Context, req *connect.Request[tkv1.ListCapturesRequest]) (*connect.Response[tkv1.ListCapturesResponse], error) {
 	sel, err := selector(req.Msg.GetSelector())

@@ -386,6 +386,42 @@ func TestListDevices(t *testing.T) {
 	})
 }
 
+// ListEquipment lists every equipment with an admitted capture and its latest record, newest first,
+// one without a record yet last; a rejected capture names no equipment.
+func TestListEquipment(t *testing.T) {
+	t.Parallel()
+	engines(t, func(t *testing.T, c *Catalog) {
+		a := described(t, c, spec{instance: newID(t), origin: 1})
+		lastRecord(t, c, a, 40)
+		b := described(t, c, spec{instance: newID(t), origin: 50})
+		lastRecord(t, c, b, 90)
+		exec(t, c, `UPDATE captures SET state = 'closed' WHERE capture_id = ?`, b[:])
+		described(t, c, spec{instance: newID(t), origin: 2, equipmentID: "T2"})
+		described(t, c, spec{instance: newID(t), origin: 3, equipmentID: "T3", rejectIt: true})
+		d := described(t, c, spec{instance: newID(t), origin: 4, equipmentID: "T4"})
+		lastRecord(t, c, d, 120)
+
+		got, err := c.ListEquipment(t.Context())
+		if err != nil {
+			t.Fatal(err)
+		}
+		last := func(e EquipmentInfo) int64 {
+			if e.LastRecordNS == nil {
+				return -1
+			}
+
+			return *e.LastRecordNS
+		}
+		out := make([]string, 0, len(got))
+		for _, e := range got {
+			out = append(out, fmt.Sprintf("%s@%d", e.ID, last(e)))
+		}
+		if want := []string{"T4@120", "T1@90", "T2@-1"}; !slices.Equal(out, want) {
+			t.Errorf("ListEquipment = %v, want %v", out, want)
+		}
+	})
+}
+
 // parkedAt writes a version of capture's seq whose record is at ts, in state, as parking would.
 func parkedAt(t *testing.T, c *Catalog, capture tracepack.UUID, seq uint64, ts int64, state string) {
 	t.Helper()

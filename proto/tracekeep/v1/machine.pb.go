@@ -204,6 +204,140 @@ func (x *ListDevicesResponse) GetDevices() []*Device {
 	return nil
 }
 
+type ListEquipmentRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListEquipmentRequest) Reset() {
+	*x = ListEquipmentRequest{}
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListEquipmentRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListEquipmentRequest) ProtoMessage() {}
+
+func (x *ListEquipmentRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListEquipmentRequest.ProtoReflect.Descriptor instead.
+func (*ListEquipmentRequest) Descriptor() ([]byte, []int) {
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{3}
+}
+
+type ListEquipmentResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Equipment     []*Equipment           `protobuf:"bytes,1,rep,name=equipment,proto3" json:"equipment,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListEquipmentResponse) Reset() {
+	*x = ListEquipmentResponse{}
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListEquipmentResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListEquipmentResponse) ProtoMessage() {}
+
+func (x *ListEquipmentResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListEquipmentResponse.ProtoReflect.Descriptor instead.
+func (*ListEquipmentResponse) Descriptor() ([]byte, []int) {
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *ListEquipmentResponse) GetEquipment() []*Equipment {
+	if x != nil {
+		return x.Equipment
+	}
+	return nil
+}
+
+// Equipment is one equipment the catalog has a capture of.
+type Equipment struct {
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	EquipmentId string                 `protobuf:"bytes,1,opt,name=equipment_id,json=equipmentId,proto3" json:"equipment_id,omitempty"`
+	// last_record is the time of its captures' latest highest-seq record, unset before any.
+	LastRecord    *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=last_record,json=lastRecord,proto3" json:"last_record,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Equipment) Reset() {
+	*x = Equipment{}
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Equipment) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Equipment) ProtoMessage() {}
+
+func (x *Equipment) ProtoReflect() protoreflect.Message {
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Equipment.ProtoReflect.Descriptor instead.
+func (*Equipment) Descriptor() ([]byte, []int) {
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *Equipment) GetEquipmentId() string {
+	if x != nil {
+		return x.EquipmentId
+	}
+	return ""
+}
+
+func (x *Equipment) GetLastRecord() *timestamppb.Timestamp {
+	if x != nil {
+		return x.LastRecord
+	}
+	return nil
+}
+
 // Device is one series: a device of the equipment as one source recorded it.
 type Device struct {
 	state  protoimpl.MessageState `protogen:"open.v1"`
@@ -225,7 +359,7 @@ type Device struct {
 
 func (x *Device) Reset() {
 	*x = Device{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[3]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -237,7 +371,7 @@ func (x *Device) String() string {
 func (*Device) ProtoMessage() {}
 
 func (x *Device) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[3]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -250,7 +384,7 @@ func (x *Device) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Device.ProtoReflect.Descriptor instead.
 func (*Device) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{3}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *Device) GetName() string {
@@ -325,7 +459,7 @@ type ListCapturesRequest struct {
 
 func (x *ListCapturesRequest) Reset() {
 	*x = ListCapturesRequest{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[4]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -337,7 +471,7 @@ func (x *ListCapturesRequest) String() string {
 func (*ListCapturesRequest) ProtoMessage() {}
 
 func (x *ListCapturesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[4]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -350,7 +484,7 @@ func (x *ListCapturesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListCapturesRequest.ProtoReflect.Descriptor instead.
 func (*ListCapturesRequest) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{4}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *ListCapturesRequest) GetSelector() *Selector {
@@ -369,7 +503,7 @@ type ListCapturesResponse struct {
 
 func (x *ListCapturesResponse) Reset() {
 	*x = ListCapturesResponse{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[5]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -381,7 +515,7 @@ func (x *ListCapturesResponse) String() string {
 func (*ListCapturesResponse) ProtoMessage() {}
 
 func (x *ListCapturesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[5]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -394,7 +528,7 @@ func (x *ListCapturesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListCapturesResponse.ProtoReflect.Descriptor instead.
 func (*ListCapturesResponse) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{5}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *ListCapturesResponse) GetCaptures() []*Capture {
@@ -432,7 +566,7 @@ type Capture struct {
 
 func (x *Capture) Reset() {
 	*x = Capture{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[6]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -444,7 +578,7 @@ func (x *Capture) String() string {
 func (*Capture) ProtoMessage() {}
 
 func (x *Capture) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[6]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -457,7 +591,7 @@ func (x *Capture) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Capture.ProtoReflect.Descriptor instead.
 func (*Capture) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{6}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *Capture) GetCaptureId() string {
@@ -594,7 +728,7 @@ type Thinning struct {
 
 func (x *Thinning) Reset() {
 	*x = Thinning{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[7]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -606,7 +740,7 @@ func (x *Thinning) String() string {
 func (*Thinning) ProtoMessage() {}
 
 func (x *Thinning) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[7]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -619,7 +753,7 @@ func (x *Thinning) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Thinning.ProtoReflect.Descriptor instead.
 func (*Thinning) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{7}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *Thinning) GetStream() uint64 {
@@ -668,7 +802,7 @@ type UnregisteredInterval struct {
 
 func (x *UnregisteredInterval) Reset() {
 	*x = UnregisteredInterval{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[8]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -680,7 +814,7 @@ func (x *UnregisteredInterval) String() string {
 func (*UnregisteredInterval) ProtoMessage() {}
 
 func (x *UnregisteredInterval) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[8]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -693,7 +827,7 @@ func (x *UnregisteredInterval) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnregisteredInterval.ProtoReflect.Descriptor instead.
 func (*UnregisteredInterval) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{8}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *UnregisteredInterval) GetStart() *timestamppb.Timestamp {
@@ -719,7 +853,7 @@ type ListPacksRequest struct {
 
 func (x *ListPacksRequest) Reset() {
 	*x = ListPacksRequest{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[9]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -731,7 +865,7 @@ func (x *ListPacksRequest) String() string {
 func (*ListPacksRequest) ProtoMessage() {}
 
 func (x *ListPacksRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[9]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -744,7 +878,7 @@ func (x *ListPacksRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPacksRequest.ProtoReflect.Descriptor instead.
 func (*ListPacksRequest) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{9}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *ListPacksRequest) GetSelector() *Selector {
@@ -766,7 +900,7 @@ type ListPacksResponse struct {
 
 func (x *ListPacksResponse) Reset() {
 	*x = ListPacksResponse{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[10]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -778,7 +912,7 @@ func (x *ListPacksResponse) String() string {
 func (*ListPacksResponse) ProtoMessage() {}
 
 func (x *ListPacksResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[10]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -791,7 +925,7 @@ func (x *ListPacksResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListPacksResponse.ProtoReflect.Descriptor instead.
 func (*ListPacksResponse) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{10}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *ListPacksResponse) GetCursor() *Cursor {
@@ -826,7 +960,7 @@ type Cursor struct {
 
 func (x *Cursor) Reset() {
 	*x = Cursor{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[11]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -838,7 +972,7 @@ func (x *Cursor) String() string {
 func (*Cursor) ProtoMessage() {}
 
 func (x *Cursor) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[11]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -851,7 +985,7 @@ func (x *Cursor) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Cursor.ProtoReflect.Descriptor instead.
 func (*Cursor) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{11}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{14}
 }
 
 func (x *Cursor) GetEpoch() int64 {
@@ -886,7 +1020,7 @@ type Hour struct {
 
 func (x *Hour) Reset() {
 	*x = Hour{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[12]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -898,7 +1032,7 @@ func (x *Hour) String() string {
 func (*Hour) ProtoMessage() {}
 
 func (x *Hour) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[12]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -911,7 +1045,7 @@ func (x *Hour) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Hour.ProtoReflect.Descriptor instead.
 func (*Hour) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{12}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{15}
 }
 
 func (x *Hour) GetHour() *timestamppb.Timestamp {
@@ -976,7 +1110,7 @@ type Scope struct {
 
 func (x *Scope) Reset() {
 	*x = Scope{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[13]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -988,7 +1122,7 @@ func (x *Scope) String() string {
 func (*Scope) ProtoMessage() {}
 
 func (x *Scope) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[13]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1001,7 +1135,7 @@ func (x *Scope) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Scope.ProtoReflect.Descriptor instead.
 func (*Scope) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{13}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *Scope) GetCaptureId() string {
@@ -1047,7 +1181,7 @@ type Pack struct {
 
 func (x *Pack) Reset() {
 	*x = Pack{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[14]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1059,7 +1193,7 @@ func (x *Pack) String() string {
 func (*Pack) ProtoMessage() {}
 
 func (x *Pack) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[14]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1072,7 +1206,7 @@ func (x *Pack) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Pack.ProtoReflect.Descriptor instead.
 func (*Pack) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{14}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *Pack) GetPackId() string {
@@ -1130,7 +1264,7 @@ type Range struct {
 
 func (x *Range) Reset() {
 	*x = Range{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[15]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1142,7 +1276,7 @@ func (x *Range) String() string {
 func (*Range) ProtoMessage() {}
 
 func (x *Range) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[15]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1155,7 +1289,7 @@ func (x *Range) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Range.ProtoReflect.Descriptor instead.
 func (*Range) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{15}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{18}
 }
 
 func (x *Range) GetSeqFrom() uint64 {
@@ -1197,7 +1331,7 @@ type CaptureCompleteness struct {
 
 func (x *CaptureCompleteness) Reset() {
 	*x = CaptureCompleteness{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[16]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1209,7 +1343,7 @@ func (x *CaptureCompleteness) String() string {
 func (*CaptureCompleteness) ProtoMessage() {}
 
 func (x *CaptureCompleteness) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[16]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1222,7 +1356,7 @@ func (x *CaptureCompleteness) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CaptureCompleteness.ProtoReflect.Descriptor instead.
 func (*CaptureCompleteness) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{16}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *CaptureCompleteness) GetCapture() *Capture {
@@ -1259,7 +1393,7 @@ type Completeness struct {
 
 func (x *Completeness) Reset() {
 	*x = Completeness{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[17]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1271,7 +1405,7 @@ func (x *Completeness) String() string {
 func (*Completeness) ProtoMessage() {}
 
 func (x *Completeness) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[17]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1284,7 +1418,7 @@ func (x *Completeness) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Completeness.ProtoReflect.Descriptor instead.
 func (*Completeness) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{17}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *Completeness) GetFrontier() uint64 {
@@ -1363,7 +1497,7 @@ type Run struct {
 
 func (x *Run) Reset() {
 	*x = Run{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[18]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1375,7 +1509,7 @@ func (x *Run) String() string {
 func (*Run) ProtoMessage() {}
 
 func (x *Run) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[18]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1388,7 +1522,7 @@ func (x *Run) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Run.ProtoReflect.Descriptor instead.
 func (*Run) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{18}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *Run) GetSeqFrom() uint64 {
@@ -1431,7 +1565,7 @@ type Deferred struct {
 
 func (x *Deferred) Reset() {
 	*x = Deferred{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[19]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1443,7 +1577,7 @@ func (x *Deferred) String() string {
 func (*Deferred) ProtoMessage() {}
 
 func (x *Deferred) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[19]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1456,7 +1590,7 @@ func (x *Deferred) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Deferred.ProtoReflect.Descriptor instead.
 func (*Deferred) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{19}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{22}
 }
 
 func (x *Deferred) GetSeq() uint64 {
@@ -1494,7 +1628,7 @@ type Gap struct {
 
 func (x *Gap) Reset() {
 	*x = Gap{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[20]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1506,7 +1640,7 @@ func (x *Gap) String() string {
 func (*Gap) ProtoMessage() {}
 
 func (x *Gap) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[20]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1519,7 +1653,7 @@ func (x *Gap) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Gap.ProtoReflect.Descriptor instead.
 func (*Gap) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{20}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{23}
 }
 
 func (x *Gap) GetSeqFrom() uint64 {
@@ -1571,7 +1705,7 @@ type DeclaredLoss struct {
 
 func (x *DeclaredLoss) Reset() {
 	*x = DeclaredLoss{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[21]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1583,7 +1717,7 @@ func (x *DeclaredLoss) String() string {
 func (*DeclaredLoss) ProtoMessage() {}
 
 func (x *DeclaredLoss) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[21]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1596,7 +1730,7 @@ func (x *DeclaredLoss) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeclaredLoss.ProtoReflect.Descriptor instead.
 func (*DeclaredLoss) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{21}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{24}
 }
 
 func (x *DeclaredLoss) GetSeqFrom() uint64 {
@@ -1645,7 +1779,7 @@ type CrashGap struct {
 
 func (x *CrashGap) Reset() {
 	*x = CrashGap{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[22]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1657,7 +1791,7 @@ func (x *CrashGap) String() string {
 func (*CrashGap) ProtoMessage() {}
 
 func (x *CrashGap) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[22]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1670,7 +1804,7 @@ func (x *CrashGap) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CrashGap.ProtoReflect.Descriptor instead.
 func (*CrashGap) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{22}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{25}
 }
 
 func (x *CrashGap) GetStart() *timestamppb.Timestamp {
@@ -1699,7 +1833,7 @@ type Conflict struct {
 
 func (x *Conflict) Reset() {
 	*x = Conflict{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[23]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1711,7 +1845,7 @@ func (x *Conflict) String() string {
 func (*Conflict) ProtoMessage() {}
 
 func (x *Conflict) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[23]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1724,7 +1858,7 @@ func (x *Conflict) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Conflict.ProtoReflect.Descriptor instead.
 func (*Conflict) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{23}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{26}
 }
 
 func (x *Conflict) GetSeqFrom() uint64 {
@@ -1760,7 +1894,7 @@ type ListScopeChangesRequest struct {
 
 func (x *ListScopeChangesRequest) Reset() {
 	*x = ListScopeChangesRequest{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[24]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1772,7 +1906,7 @@ func (x *ListScopeChangesRequest) String() string {
 func (*ListScopeChangesRequest) ProtoMessage() {}
 
 func (x *ListScopeChangesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[24]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1785,7 +1919,7 @@ func (x *ListScopeChangesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListScopeChangesRequest.ProtoReflect.Descriptor instead.
 func (*ListScopeChangesRequest) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{24}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{27}
 }
 
 func (x *ListScopeChangesRequest) GetAfter() *Cursor {
@@ -1822,7 +1956,7 @@ type ListScopeChangesResponse struct {
 
 func (x *ListScopeChangesResponse) Reset() {
 	*x = ListScopeChangesResponse{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[25]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1834,7 +1968,7 @@ func (x *ListScopeChangesResponse) String() string {
 func (*ListScopeChangesResponse) ProtoMessage() {}
 
 func (x *ListScopeChangesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[25]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1847,7 +1981,7 @@ func (x *ListScopeChangesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListScopeChangesResponse.ProtoReflect.Descriptor instead.
 func (*ListScopeChangesResponse) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{25}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{28}
 }
 
 func (x *ListScopeChangesResponse) GetEvents() []*ScopeEvent {
@@ -1886,7 +2020,7 @@ type ScopeEvent struct {
 
 func (x *ScopeEvent) Reset() {
 	*x = ScopeEvent{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[26]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1898,7 +2032,7 @@ func (x *ScopeEvent) String() string {
 func (*ScopeEvent) ProtoMessage() {}
 
 func (x *ScopeEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[26]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1911,7 +2045,7 @@ func (x *ScopeEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ScopeEvent.ProtoReflect.Descriptor instead.
 func (*ScopeEvent) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{26}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{29}
 }
 
 func (x *ScopeEvent) GetSeq() int64 {
@@ -1965,7 +2099,7 @@ type PackURLRequest struct {
 
 func (x *PackURLRequest) Reset() {
 	*x = PackURLRequest{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[27]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1977,7 +2111,7 @@ func (x *PackURLRequest) String() string {
 func (*PackURLRequest) ProtoMessage() {}
 
 func (x *PackURLRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[27]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1990,7 +2124,7 @@ func (x *PackURLRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PackURLRequest.ProtoReflect.Descriptor instead.
 func (*PackURLRequest) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{27}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{30}
 }
 
 func (x *PackURLRequest) GetPackId() string {
@@ -2012,7 +2146,7 @@ type PackURLResponse struct {
 
 func (x *PackURLResponse) Reset() {
 	*x = PackURLResponse{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[28]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2024,7 +2158,7 @@ func (x *PackURLResponse) String() string {
 func (*PackURLResponse) ProtoMessage() {}
 
 func (x *PackURLResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[28]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2037,7 +2171,7 @@ func (x *PackURLResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PackURLResponse.ProtoReflect.Descriptor instead.
 func (*PackURLResponse) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{28}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{31}
 }
 
 func (x *PackURLResponse) GetUrl() string {
@@ -2072,7 +2206,7 @@ type PackSuperseded struct {
 
 func (x *PackSuperseded) Reset() {
 	*x = PackSuperseded{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[29]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2084,7 +2218,7 @@ func (x *PackSuperseded) String() string {
 func (*PackSuperseded) ProtoMessage() {}
 
 func (x *PackSuperseded) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[29]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2097,7 +2231,7 @@ func (x *PackSuperseded) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use PackSuperseded.ProtoReflect.Descriptor instead.
 func (*PackSuperseded) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{29}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{32}
 }
 
 func (x *PackSuperseded) GetPackId() string {
@@ -2119,7 +2253,7 @@ type RestoreRequest struct {
 
 func (x *RestoreRequest) Reset() {
 	*x = RestoreRequest{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[30]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2131,7 +2265,7 @@ func (x *RestoreRequest) String() string {
 func (*RestoreRequest) ProtoMessage() {}
 
 func (x *RestoreRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[30]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2144,7 +2278,7 @@ func (x *RestoreRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RestoreRequest.ProtoReflect.Descriptor instead.
 func (*RestoreRequest) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{30}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{33}
 }
 
 func (x *RestoreRequest) GetCaptureId() string {
@@ -2181,7 +2315,7 @@ type RestoreResponse struct {
 
 func (x *RestoreResponse) Reset() {
 	*x = RestoreResponse{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[31]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2193,7 +2327,7 @@ func (x *RestoreResponse) String() string {
 func (*RestoreResponse) ProtoMessage() {}
 
 func (x *RestoreResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[31]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2206,7 +2340,7 @@ func (x *RestoreResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RestoreResponse.ProtoReflect.Descriptor instead.
 func (*RestoreResponse) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{31}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{34}
 }
 
 func (x *RestoreResponse) GetPayload() []byte {
@@ -2241,7 +2375,7 @@ type RecordConflict struct {
 
 func (x *RecordConflict) Reset() {
 	*x = RecordConflict{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[32]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2253,7 +2387,7 @@ func (x *RecordConflict) String() string {
 func (*RecordConflict) ProtoMessage() {}
 
 func (x *RecordConflict) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[32]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2266,7 +2400,7 @@ func (x *RecordConflict) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecordConflict.ProtoReflect.Descriptor instead.
 func (*RecordConflict) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{32}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{35}
 }
 
 func (x *RecordConflict) GetCaptureId() string {
@@ -2294,7 +2428,7 @@ type DigestRequest struct {
 
 func (x *DigestRequest) Reset() {
 	*x = DigestRequest{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[33]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2306,7 +2440,7 @@ func (x *DigestRequest) String() string {
 func (*DigestRequest) ProtoMessage() {}
 
 func (x *DigestRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[33]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2319,7 +2453,7 @@ func (x *DigestRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DigestRequest.ProtoReflect.Descriptor instead.
 func (*DigestRequest) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{33}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{36}
 }
 
 func (x *DigestRequest) GetDigestKeyId() string {
@@ -2348,7 +2482,7 @@ type DigestInput struct {
 
 func (x *DigestInput) Reset() {
 	*x = DigestInput{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[34]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2360,7 +2494,7 @@ func (x *DigestInput) String() string {
 func (*DigestInput) ProtoMessage() {}
 
 func (x *DigestInput) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[34]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2373,7 +2507,7 @@ func (x *DigestInput) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DigestInput.ProtoReflect.Descriptor instead.
 func (*DigestInput) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{34}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *DigestInput) GetDomain() string {
@@ -2408,7 +2542,7 @@ type DigestResponse struct {
 
 func (x *DigestResponse) Reset() {
 	*x = DigestResponse{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[35]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2420,7 +2554,7 @@ func (x *DigestResponse) String() string {
 func (*DigestResponse) ProtoMessage() {}
 
 func (x *DigestResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[35]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2433,7 +2567,7 @@ func (x *DigestResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DigestResponse.ProtoReflect.Descriptor instead.
 func (*DigestResponse) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{35}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *DigestResponse) GetDigestKeyId() string {
@@ -2474,7 +2608,7 @@ type QueryRecordsRequest struct {
 
 func (x *QueryRecordsRequest) Reset() {
 	*x = QueryRecordsRequest{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[36]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2486,7 +2620,7 @@ func (x *QueryRecordsRequest) String() string {
 func (*QueryRecordsRequest) ProtoMessage() {}
 
 func (x *QueryRecordsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[36]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2499,7 +2633,7 @@ func (x *QueryRecordsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QueryRecordsRequest.ProtoReflect.Descriptor instead.
 func (*QueryRecordsRequest) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{36}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *QueryRecordsRequest) GetSelector() *Selector {
@@ -2577,7 +2711,7 @@ type QueryRecordsResponse struct {
 
 func (x *QueryRecordsResponse) Reset() {
 	*x = QueryRecordsResponse{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[37]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2589,7 +2723,7 @@ func (x *QueryRecordsResponse) String() string {
 func (*QueryRecordsResponse) ProtoMessage() {}
 
 func (x *QueryRecordsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[37]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2602,7 +2736,7 @@ func (x *QueryRecordsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QueryRecordsResponse.ProtoReflect.Descriptor instead.
 func (*QueryRecordsResponse) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{37}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *QueryRecordsResponse) GetItems() []*RecordItem {
@@ -2643,7 +2777,7 @@ type RecordItem struct {
 
 func (x *RecordItem) Reset() {
 	*x = RecordItem{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[38]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2655,7 +2789,7 @@ func (x *RecordItem) String() string {
 func (*RecordItem) ProtoMessage() {}
 
 func (x *RecordItem) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[38]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2668,7 +2802,7 @@ func (x *RecordItem) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RecordItem.ProtoReflect.Descriptor instead.
 func (*RecordItem) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{38}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *RecordItem) GetItem() isRecordItem_Item {
@@ -2770,7 +2904,7 @@ type CaptureStart struct {
 
 func (x *CaptureStart) Reset() {
 	*x = CaptureStart{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[39]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2782,7 +2916,7 @@ func (x *CaptureStart) String() string {
 func (*CaptureStart) ProtoMessage() {}
 
 func (x *CaptureStart) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[39]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2795,7 +2929,7 @@ func (x *CaptureStart) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CaptureStart.ProtoReflect.Descriptor instead.
 func (*CaptureStart) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{39}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *CaptureStart) GetCapture() *Capture {
@@ -2846,7 +2980,7 @@ type Record struct {
 
 func (x *Record) Reset() {
 	*x = Record{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[40]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2858,7 +2992,7 @@ func (x *Record) String() string {
 func (*Record) ProtoMessage() {}
 
 func (x *Record) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[40]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2871,7 +3005,7 @@ func (x *Record) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Record.ProtoReflect.Descriptor instead.
 func (*Record) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{40}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *Record) GetHour() *timestamppb.Timestamp {
@@ -2993,7 +3127,7 @@ type HSMSHeader struct {
 
 func (x *HSMSHeader) Reset() {
 	*x = HSMSHeader{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[41]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3005,7 +3139,7 @@ func (x *HSMSHeader) String() string {
 func (*HSMSHeader) ProtoMessage() {}
 
 func (x *HSMSHeader) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[41]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3018,7 +3152,7 @@ func (x *HSMSHeader) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use HSMSHeader.ProtoReflect.Descriptor instead.
 func (*HSMSHeader) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{41}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *HSMSHeader) GetSessionId() uint32 {
@@ -3067,7 +3201,7 @@ type Holder struct {
 
 func (x *Holder) Reset() {
 	*x = Holder{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[42]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3079,7 +3213,7 @@ func (x *Holder) String() string {
 func (*Holder) ProtoMessage() {}
 
 func (x *Holder) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[42]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3092,7 +3226,7 @@ func (x *Holder) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Holder.ProtoReflect.Descriptor instead.
 func (*Holder) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{42}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *Holder) GetPackId() string {
@@ -3118,7 +3252,7 @@ type Withheld struct {
 
 func (x *Withheld) Reset() {
 	*x = Withheld{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[43]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3130,7 +3264,7 @@ func (x *Withheld) String() string {
 func (*Withheld) ProtoMessage() {}
 
 func (x *Withheld) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[43]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3143,7 +3277,7 @@ func (x *Withheld) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Withheld.ProtoReflect.Descriptor instead.
 func (*Withheld) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{43}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{46}
 }
 
 // Incomplete names what a read could not read.
@@ -3163,7 +3297,7 @@ type Incomplete struct {
 
 func (x *Incomplete) Reset() {
 	*x = Incomplete{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[44]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3175,7 +3309,7 @@ func (x *Incomplete) String() string {
 func (*Incomplete) ProtoMessage() {}
 
 func (x *Incomplete) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[44]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3188,7 +3322,7 @@ func (x *Incomplete) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Incomplete.ProtoReflect.Descriptor instead.
 func (*Incomplete) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{44}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *Incomplete) GetHour() *timestamppb.Timestamp {
@@ -3251,7 +3385,7 @@ type UnknownTail struct {
 
 func (x *UnknownTail) Reset() {
 	*x = UnknownTail{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[45]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3263,7 +3397,7 @@ func (x *UnknownTail) String() string {
 func (*UnknownTail) ProtoMessage() {}
 
 func (x *UnknownTail) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[45]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3276,7 +3410,7 @@ func (x *UnknownTail) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnknownTail.ProtoReflect.Descriptor instead.
 func (*UnknownTail) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{45}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *UnknownTail) GetFrom() uint64 {
@@ -3305,7 +3439,7 @@ type QueryEnd struct {
 
 func (x *QueryEnd) Reset() {
 	*x = QueryEnd{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[46]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3317,7 +3451,7 @@ func (x *QueryEnd) String() string {
 func (*QueryEnd) ProtoMessage() {}
 
 func (x *QueryEnd) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[46]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3330,7 +3464,7 @@ func (x *QueryEnd) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use QueryEnd.ProtoReflect.Descriptor instead.
 func (*QueryEnd) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{46}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *QueryEnd) GetRecords() uint64 {
@@ -3367,7 +3501,7 @@ type FindTransactionRequest struct {
 
 func (x *FindTransactionRequest) Reset() {
 	*x = FindTransactionRequest{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[47]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3379,7 +3513,7 @@ func (x *FindTransactionRequest) String() string {
 func (*FindTransactionRequest) ProtoMessage() {}
 
 func (x *FindTransactionRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[47]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3392,7 +3526,7 @@ func (x *FindTransactionRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FindTransactionRequest.ProtoReflect.Descriptor instead.
 func (*FindTransactionRequest) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{47}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *FindTransactionRequest) GetCaptureId() string {
@@ -3436,7 +3570,7 @@ type FindTransactionResponse struct {
 
 func (x *FindTransactionResponse) Reset() {
 	*x = FindTransactionResponse{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[48]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3448,7 +3582,7 @@ func (x *FindTransactionResponse) String() string {
 func (*FindTransactionResponse) ProtoMessage() {}
 
 func (x *FindTransactionResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[48]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3461,7 +3595,7 @@ func (x *FindTransactionResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use FindTransactionResponse.ProtoReflect.Descriptor instead.
 func (*FindTransactionResponse) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{48}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *FindTransactionResponse) GetOutcome() string {
@@ -3536,7 +3670,7 @@ type TransactionKey struct {
 
 func (x *TransactionKey) Reset() {
 	*x = TransactionKey{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[49]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3548,7 +3682,7 @@ func (x *TransactionKey) String() string {
 func (*TransactionKey) ProtoMessage() {}
 
 func (x *TransactionKey) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[49]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3561,7 +3695,7 @@ func (x *TransactionKey) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TransactionKey.ProtoReflect.Descriptor instead.
 func (*TransactionKey) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{49}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *TransactionKey) GetEpoch() uint32 {
@@ -3627,7 +3761,7 @@ type TransactionRecord struct {
 
 func (x *TransactionRecord) Reset() {
 	*x = TransactionRecord{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[50]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3639,7 +3773,7 @@ func (x *TransactionRecord) String() string {
 func (*TransactionRecord) ProtoMessage() {}
 
 func (x *TransactionRecord) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[50]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3652,7 +3786,7 @@ func (x *TransactionRecord) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TransactionRecord.ProtoReflect.Descriptor instead.
 func (*TransactionRecord) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{50}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *TransactionRecord) GetRecord() *Record {
@@ -3697,7 +3831,7 @@ type TransactionGap struct {
 
 func (x *TransactionGap) Reset() {
 	*x = TransactionGap{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[51]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3709,7 +3843,7 @@ func (x *TransactionGap) String() string {
 func (*TransactionGap) ProtoMessage() {}
 
 func (x *TransactionGap) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[51]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3722,7 +3856,7 @@ func (x *TransactionGap) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TransactionGap.ProtoReflect.Descriptor instead.
 func (*TransactionGap) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{51}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *TransactionGap) GetReason() string {
@@ -3771,7 +3905,7 @@ type TransactionConflict struct {
 
 func (x *TransactionConflict) Reset() {
 	*x = TransactionConflict{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[52]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3783,7 +3917,7 @@ func (x *TransactionConflict) String() string {
 func (*TransactionConflict) ProtoMessage() {}
 
 func (x *TransactionConflict) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[52]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3796,7 +3930,7 @@ func (x *TransactionConflict) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TransactionConflict.ProtoReflect.Descriptor instead.
 func (*TransactionConflict) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{52}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *TransactionConflict) GetSeq() uint64 {
@@ -3823,7 +3957,7 @@ type Holders struct {
 
 func (x *Holders) Reset() {
 	*x = Holders{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[53]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3835,7 +3969,7 @@ func (x *Holders) String() string {
 func (*Holders) ProtoMessage() {}
 
 func (x *Holders) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[53]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3848,7 +3982,7 @@ func (x *Holders) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use Holders.ProtoReflect.Descriptor instead.
 func (*Holders) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{53}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *Holders) GetPackIds() []string {
@@ -3870,7 +4004,7 @@ type UnreadablePack struct {
 
 func (x *UnreadablePack) Reset() {
 	*x = UnreadablePack{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[54]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3882,7 +4016,7 @@ func (x *UnreadablePack) String() string {
 func (*UnreadablePack) ProtoMessage() {}
 
 func (x *UnreadablePack) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[54]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3895,7 +4029,7 @@ func (x *UnreadablePack) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UnreadablePack.ProtoReflect.Descriptor instead.
 func (*UnreadablePack) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{54}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *UnreadablePack) GetHour() *timestamppb.Timestamp {
@@ -3935,7 +4069,7 @@ type StartExportRequest struct {
 
 func (x *StartExportRequest) Reset() {
 	*x = StartExportRequest{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[55]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3947,7 +4081,7 @@ func (x *StartExportRequest) String() string {
 func (*StartExportRequest) ProtoMessage() {}
 
 func (x *StartExportRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[55]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3960,7 +4094,7 @@ func (x *StartExportRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartExportRequest.ProtoReflect.Descriptor instead.
 func (*StartExportRequest) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{55}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *StartExportRequest) GetSelector() *Selector {
@@ -4014,7 +4148,7 @@ type StartExportResponse struct {
 
 func (x *StartExportResponse) Reset() {
 	*x = StartExportResponse{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[56]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4026,7 +4160,7 @@ func (x *StartExportResponse) String() string {
 func (*StartExportResponse) ProtoMessage() {}
 
 func (x *StartExportResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[56]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4039,7 +4173,7 @@ func (x *StartExportResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartExportResponse.ProtoReflect.Descriptor instead.
 func (*StartExportResponse) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{56}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *StartExportResponse) GetJobId() string {
@@ -4058,7 +4192,7 @@ type GetExportRequest struct {
 
 func (x *GetExportRequest) Reset() {
 	*x = GetExportRequest{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[57]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4070,7 +4204,7 @@ func (x *GetExportRequest) String() string {
 func (*GetExportRequest) ProtoMessage() {}
 
 func (x *GetExportRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[57]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4083,7 +4217,7 @@ func (x *GetExportRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetExportRequest.ProtoReflect.Descriptor instead.
 func (*GetExportRequest) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{57}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *GetExportRequest) GetJobId() string {
@@ -4103,7 +4237,7 @@ type ListExportsRequest struct {
 
 func (x *ListExportsRequest) Reset() {
 	*x = ListExportsRequest{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[58]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4115,7 +4249,7 @@ func (x *ListExportsRequest) String() string {
 func (*ListExportsRequest) ProtoMessage() {}
 
 func (x *ListExportsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[58]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4128,7 +4262,7 @@ func (x *ListExportsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListExportsRequest.ProtoReflect.Descriptor instead.
 func (*ListExportsRequest) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{58}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *ListExportsRequest) GetLimit() uint32 {
@@ -4147,7 +4281,7 @@ type ListExportsResponse struct {
 
 func (x *ListExportsResponse) Reset() {
 	*x = ListExportsResponse{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[59]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4159,7 +4293,7 @@ func (x *ListExportsResponse) String() string {
 func (*ListExportsResponse) ProtoMessage() {}
 
 func (x *ListExportsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[59]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4172,7 +4306,7 @@ func (x *ListExportsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListExportsResponse.ProtoReflect.Descriptor instead.
 func (*ListExportsResponse) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{59}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{62}
 }
 
 func (x *ListExportsResponse) GetJobs() []*ExportJob {
@@ -4191,7 +4325,7 @@ type CancelExportRequest struct {
 
 func (x *CancelExportRequest) Reset() {
 	*x = CancelExportRequest{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[60]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4203,7 +4337,7 @@ func (x *CancelExportRequest) String() string {
 func (*CancelExportRequest) ProtoMessage() {}
 
 func (x *CancelExportRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[60]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4216,7 +4350,7 @@ func (x *CancelExportRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelExportRequest.ProtoReflect.Descriptor instead.
 func (*CancelExportRequest) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{60}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *CancelExportRequest) GetJobId() string {
@@ -4234,7 +4368,7 @@ type CancelExportResponse struct {
 
 func (x *CancelExportResponse) Reset() {
 	*x = CancelExportResponse{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[61]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4246,7 +4380,7 @@ func (x *CancelExportResponse) String() string {
 func (*CancelExportResponse) ProtoMessage() {}
 
 func (x *CancelExportResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[61]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4259,7 +4393,7 @@ func (x *CancelExportResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CancelExportResponse.ProtoReflect.Descriptor instead.
 func (*CancelExportResponse) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{61}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{64}
 }
 
 // ExportJob is an export job: its state (queued, running, done, failed, cancelled, or expired, a done job too near its deadline), and its bundle.
@@ -4286,7 +4420,7 @@ type ExportJob struct {
 
 func (x *ExportJob) Reset() {
 	*x = ExportJob{}
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[62]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4298,7 +4432,7 @@ func (x *ExportJob) String() string {
 func (*ExportJob) ProtoMessage() {}
 
 func (x *ExportJob) ProtoReflect() protoreflect.Message {
-	mi := &file_tracekeep_v1_machine_proto_msgTypes[62]
+	mi := &file_tracekeep_v1_machine_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4311,7 +4445,7 @@ func (x *ExportJob) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExportJob.ProtoReflect.Descriptor instead.
 func (*ExportJob) Descriptor() ([]byte, []int) {
-	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{62}
+	return file_tracekeep_v1_machine_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *ExportJob) GetJobId() string {
@@ -4422,7 +4556,14 @@ const file_tracekeep_v1_machine_proto_rawDesc = "" +
 	"\x12ListDevicesRequest\x122\n" +
 	"\bselector\x18\x01 \x01(\v2\x16.tracekeep.v1.SelectorR\bselector\"E\n" +
 	"\x13ListDevicesResponse\x12.\n" +
-	"\adevices\x18\x01 \x03(\v2\x14.tracekeep.v1.DeviceR\adevices\"\xf9\x02\n" +
+	"\adevices\x18\x01 \x03(\v2\x14.tracekeep.v1.DeviceR\adevices\"\x16\n" +
+	"\x14ListEquipmentRequest\"N\n" +
+	"\x15ListEquipmentResponse\x125\n" +
+	"\tequipment\x18\x01 \x03(\v2\x17.tracekeep.v1.EquipmentR\tequipment\"k\n" +
+	"\tEquipment\x12!\n" +
+	"\fequipment_id\x18\x01 \x01(\tR\vequipmentId\x12;\n" +
+	"\vlast_record\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"lastRecord\"\xf9\x02\n" +
 	"\x06Device\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x16\n" +
 	"\x06source\x18\b \x01(\tR\x06source\x122\n" +
@@ -4796,9 +4937,10 @@ const file_tracekeep_v1_machine_proto_rawDesc = "" +
 	"\x06_endedB\a\n" +
 	"\x05_sizeB\v\n" +
 	"\t_deadlineB\x0e\n" +
-	"\f_url_expires2\xbf\b\n" +
+	"\f_url_expires2\x99\t\n" +
 	"\x0eMachineService\x12R\n" +
-	"\vListDevices\x12 .tracekeep.v1.ListDevicesRequest\x1a!.tracekeep.v1.ListDevicesResponse\x12U\n" +
+	"\vListDevices\x12 .tracekeep.v1.ListDevicesRequest\x1a!.tracekeep.v1.ListDevicesResponse\x12X\n" +
+	"\rListEquipment\x12\".tracekeep.v1.ListEquipmentRequest\x1a#.tracekeep.v1.ListEquipmentResponse\x12U\n" +
 	"\fListCaptures\x12!.tracekeep.v1.ListCapturesRequest\x1a\".tracekeep.v1.ListCapturesResponse\x12L\n" +
 	"\tListPacks\x12\x1e.tracekeep.v1.ListPacksRequest\x1a\x1f.tracekeep.v1.ListPacksResponse\x12a\n" +
 	"\x10ListScopeChanges\x12%.tracekeep.v1.ListScopeChangesRequest\x1a&.tracekeep.v1.ListScopeChangesResponse\x12F\n" +
@@ -4824,191 +4966,198 @@ func file_tracekeep_v1_machine_proto_rawDescGZIP() []byte {
 	return file_tracekeep_v1_machine_proto_rawDescData
 }
 
-var file_tracekeep_v1_machine_proto_msgTypes = make([]protoimpl.MessageInfo, 63)
+var file_tracekeep_v1_machine_proto_msgTypes = make([]protoimpl.MessageInfo, 66)
 var file_tracekeep_v1_machine_proto_goTypes = []any{
 	(*Selector)(nil),                 // 0: tracekeep.v1.Selector
 	(*ListDevicesRequest)(nil),       // 1: tracekeep.v1.ListDevicesRequest
 	(*ListDevicesResponse)(nil),      // 2: tracekeep.v1.ListDevicesResponse
-	(*Device)(nil),                   // 3: tracekeep.v1.Device
-	(*ListCapturesRequest)(nil),      // 4: tracekeep.v1.ListCapturesRequest
-	(*ListCapturesResponse)(nil),     // 5: tracekeep.v1.ListCapturesResponse
-	(*Capture)(nil),                  // 6: tracekeep.v1.Capture
-	(*Thinning)(nil),                 // 7: tracekeep.v1.Thinning
-	(*UnregisteredInterval)(nil),     // 8: tracekeep.v1.UnregisteredInterval
-	(*ListPacksRequest)(nil),         // 9: tracekeep.v1.ListPacksRequest
-	(*ListPacksResponse)(nil),        // 10: tracekeep.v1.ListPacksResponse
-	(*Cursor)(nil),                   // 11: tracekeep.v1.Cursor
-	(*Hour)(nil),                     // 12: tracekeep.v1.Hour
-	(*Scope)(nil),                    // 13: tracekeep.v1.Scope
-	(*Pack)(nil),                     // 14: tracekeep.v1.Pack
-	(*Range)(nil),                    // 15: tracekeep.v1.Range
-	(*CaptureCompleteness)(nil),      // 16: tracekeep.v1.CaptureCompleteness
-	(*Completeness)(nil),             // 17: tracekeep.v1.Completeness
-	(*Run)(nil),                      // 18: tracekeep.v1.Run
-	(*Deferred)(nil),                 // 19: tracekeep.v1.Deferred
-	(*Gap)(nil),                      // 20: tracekeep.v1.Gap
-	(*DeclaredLoss)(nil),             // 21: tracekeep.v1.DeclaredLoss
-	(*CrashGap)(nil),                 // 22: tracekeep.v1.CrashGap
-	(*Conflict)(nil),                 // 23: tracekeep.v1.Conflict
-	(*ListScopeChangesRequest)(nil),  // 24: tracekeep.v1.ListScopeChangesRequest
-	(*ListScopeChangesResponse)(nil), // 25: tracekeep.v1.ListScopeChangesResponse
-	(*ScopeEvent)(nil),               // 26: tracekeep.v1.ScopeEvent
-	(*PackURLRequest)(nil),           // 27: tracekeep.v1.PackURLRequest
-	(*PackURLResponse)(nil),          // 28: tracekeep.v1.PackURLResponse
-	(*PackSuperseded)(nil),           // 29: tracekeep.v1.PackSuperseded
-	(*RestoreRequest)(nil),           // 30: tracekeep.v1.RestoreRequest
-	(*RestoreResponse)(nil),          // 31: tracekeep.v1.RestoreResponse
-	(*RecordConflict)(nil),           // 32: tracekeep.v1.RecordConflict
-	(*DigestRequest)(nil),            // 33: tracekeep.v1.DigestRequest
-	(*DigestInput)(nil),              // 34: tracekeep.v1.DigestInput
-	(*DigestResponse)(nil),           // 35: tracekeep.v1.DigestResponse
-	(*QueryRecordsRequest)(nil),      // 36: tracekeep.v1.QueryRecordsRequest
-	(*QueryRecordsResponse)(nil),     // 37: tracekeep.v1.QueryRecordsResponse
-	(*RecordItem)(nil),               // 38: tracekeep.v1.RecordItem
-	(*CaptureStart)(nil),             // 39: tracekeep.v1.CaptureStart
-	(*Record)(nil),                   // 40: tracekeep.v1.Record
-	(*HSMSHeader)(nil),               // 41: tracekeep.v1.HSMSHeader
-	(*Holder)(nil),                   // 42: tracekeep.v1.Holder
-	(*Withheld)(nil),                 // 43: tracekeep.v1.Withheld
-	(*Incomplete)(nil),               // 44: tracekeep.v1.Incomplete
-	(*UnknownTail)(nil),              // 45: tracekeep.v1.UnknownTail
-	(*QueryEnd)(nil),                 // 46: tracekeep.v1.QueryEnd
-	(*FindTransactionRequest)(nil),   // 47: tracekeep.v1.FindTransactionRequest
-	(*FindTransactionResponse)(nil),  // 48: tracekeep.v1.FindTransactionResponse
-	(*TransactionKey)(nil),           // 49: tracekeep.v1.TransactionKey
-	(*TransactionRecord)(nil),        // 50: tracekeep.v1.TransactionRecord
-	(*TransactionGap)(nil),           // 51: tracekeep.v1.TransactionGap
-	(*TransactionConflict)(nil),      // 52: tracekeep.v1.TransactionConflict
-	(*Holders)(nil),                  // 53: tracekeep.v1.Holders
-	(*UnreadablePack)(nil),           // 54: tracekeep.v1.UnreadablePack
-	(*StartExportRequest)(nil),       // 55: tracekeep.v1.StartExportRequest
-	(*StartExportResponse)(nil),      // 56: tracekeep.v1.StartExportResponse
-	(*GetExportRequest)(nil),         // 57: tracekeep.v1.GetExportRequest
-	(*ListExportsRequest)(nil),       // 58: tracekeep.v1.ListExportsRequest
-	(*ListExportsResponse)(nil),      // 59: tracekeep.v1.ListExportsResponse
-	(*CancelExportRequest)(nil),      // 60: tracekeep.v1.CancelExportRequest
-	(*CancelExportResponse)(nil),     // 61: tracekeep.v1.CancelExportResponse
-	(*ExportJob)(nil),                // 62: tracekeep.v1.ExportJob
-	(*timestamppb.Timestamp)(nil),    // 63: google.protobuf.Timestamp
+	(*ListEquipmentRequest)(nil),     // 3: tracekeep.v1.ListEquipmentRequest
+	(*ListEquipmentResponse)(nil),    // 4: tracekeep.v1.ListEquipmentResponse
+	(*Equipment)(nil),                // 5: tracekeep.v1.Equipment
+	(*Device)(nil),                   // 6: tracekeep.v1.Device
+	(*ListCapturesRequest)(nil),      // 7: tracekeep.v1.ListCapturesRequest
+	(*ListCapturesResponse)(nil),     // 8: tracekeep.v1.ListCapturesResponse
+	(*Capture)(nil),                  // 9: tracekeep.v1.Capture
+	(*Thinning)(nil),                 // 10: tracekeep.v1.Thinning
+	(*UnregisteredInterval)(nil),     // 11: tracekeep.v1.UnregisteredInterval
+	(*ListPacksRequest)(nil),         // 12: tracekeep.v1.ListPacksRequest
+	(*ListPacksResponse)(nil),        // 13: tracekeep.v1.ListPacksResponse
+	(*Cursor)(nil),                   // 14: tracekeep.v1.Cursor
+	(*Hour)(nil),                     // 15: tracekeep.v1.Hour
+	(*Scope)(nil),                    // 16: tracekeep.v1.Scope
+	(*Pack)(nil),                     // 17: tracekeep.v1.Pack
+	(*Range)(nil),                    // 18: tracekeep.v1.Range
+	(*CaptureCompleteness)(nil),      // 19: tracekeep.v1.CaptureCompleteness
+	(*Completeness)(nil),             // 20: tracekeep.v1.Completeness
+	(*Run)(nil),                      // 21: tracekeep.v1.Run
+	(*Deferred)(nil),                 // 22: tracekeep.v1.Deferred
+	(*Gap)(nil),                      // 23: tracekeep.v1.Gap
+	(*DeclaredLoss)(nil),             // 24: tracekeep.v1.DeclaredLoss
+	(*CrashGap)(nil),                 // 25: tracekeep.v1.CrashGap
+	(*Conflict)(nil),                 // 26: tracekeep.v1.Conflict
+	(*ListScopeChangesRequest)(nil),  // 27: tracekeep.v1.ListScopeChangesRequest
+	(*ListScopeChangesResponse)(nil), // 28: tracekeep.v1.ListScopeChangesResponse
+	(*ScopeEvent)(nil),               // 29: tracekeep.v1.ScopeEvent
+	(*PackURLRequest)(nil),           // 30: tracekeep.v1.PackURLRequest
+	(*PackURLResponse)(nil),          // 31: tracekeep.v1.PackURLResponse
+	(*PackSuperseded)(nil),           // 32: tracekeep.v1.PackSuperseded
+	(*RestoreRequest)(nil),           // 33: tracekeep.v1.RestoreRequest
+	(*RestoreResponse)(nil),          // 34: tracekeep.v1.RestoreResponse
+	(*RecordConflict)(nil),           // 35: tracekeep.v1.RecordConflict
+	(*DigestRequest)(nil),            // 36: tracekeep.v1.DigestRequest
+	(*DigestInput)(nil),              // 37: tracekeep.v1.DigestInput
+	(*DigestResponse)(nil),           // 38: tracekeep.v1.DigestResponse
+	(*QueryRecordsRequest)(nil),      // 39: tracekeep.v1.QueryRecordsRequest
+	(*QueryRecordsResponse)(nil),     // 40: tracekeep.v1.QueryRecordsResponse
+	(*RecordItem)(nil),               // 41: tracekeep.v1.RecordItem
+	(*CaptureStart)(nil),             // 42: tracekeep.v1.CaptureStart
+	(*Record)(nil),                   // 43: tracekeep.v1.Record
+	(*HSMSHeader)(nil),               // 44: tracekeep.v1.HSMSHeader
+	(*Holder)(nil),                   // 45: tracekeep.v1.Holder
+	(*Withheld)(nil),                 // 46: tracekeep.v1.Withheld
+	(*Incomplete)(nil),               // 47: tracekeep.v1.Incomplete
+	(*UnknownTail)(nil),              // 48: tracekeep.v1.UnknownTail
+	(*QueryEnd)(nil),                 // 49: tracekeep.v1.QueryEnd
+	(*FindTransactionRequest)(nil),   // 50: tracekeep.v1.FindTransactionRequest
+	(*FindTransactionResponse)(nil),  // 51: tracekeep.v1.FindTransactionResponse
+	(*TransactionKey)(nil),           // 52: tracekeep.v1.TransactionKey
+	(*TransactionRecord)(nil),        // 53: tracekeep.v1.TransactionRecord
+	(*TransactionGap)(nil),           // 54: tracekeep.v1.TransactionGap
+	(*TransactionConflict)(nil),      // 55: tracekeep.v1.TransactionConflict
+	(*Holders)(nil),                  // 56: tracekeep.v1.Holders
+	(*UnreadablePack)(nil),           // 57: tracekeep.v1.UnreadablePack
+	(*StartExportRequest)(nil),       // 58: tracekeep.v1.StartExportRequest
+	(*StartExportResponse)(nil),      // 59: tracekeep.v1.StartExportResponse
+	(*GetExportRequest)(nil),         // 60: tracekeep.v1.GetExportRequest
+	(*ListExportsRequest)(nil),       // 61: tracekeep.v1.ListExportsRequest
+	(*ListExportsResponse)(nil),      // 62: tracekeep.v1.ListExportsResponse
+	(*CancelExportRequest)(nil),      // 63: tracekeep.v1.CancelExportRequest
+	(*CancelExportResponse)(nil),     // 64: tracekeep.v1.CancelExportResponse
+	(*ExportJob)(nil),                // 65: tracekeep.v1.ExportJob
+	(*timestamppb.Timestamp)(nil),    // 66: google.protobuf.Timestamp
 }
 var file_tracekeep_v1_machine_proto_depIdxs = []int32{
-	63, // 0: tracekeep.v1.Selector.from:type_name -> google.protobuf.Timestamp
-	63, // 1: tracekeep.v1.Selector.to:type_name -> google.protobuf.Timestamp
-	0,  // 2: tracekeep.v1.ListDevicesRequest.selector:type_name -> tracekeep.v1.Selector
-	3,  // 3: tracekeep.v1.ListDevicesResponse.devices:type_name -> tracekeep.v1.Device
-	63, // 4: tracekeep.v1.Device.last_record:type_name -> google.protobuf.Timestamp
-	0,  // 5: tracekeep.v1.ListCapturesRequest.selector:type_name -> tracekeep.v1.Selector
-	6,  // 6: tracekeep.v1.ListCapturesResponse.captures:type_name -> tracekeep.v1.Capture
-	63, // 7: tracekeep.v1.Capture.origin:type_name -> google.protobuf.Timestamp
-	63, // 8: tracekeep.v1.Capture.last_record:type_name -> google.protobuf.Timestamp
-	7,  // 9: tracekeep.v1.Capture.thinning:type_name -> tracekeep.v1.Thinning
-	8,  // 10: tracekeep.v1.Capture.unregistered:type_name -> tracekeep.v1.UnregisteredInterval
-	63, // 11: tracekeep.v1.UnregisteredInterval.start:type_name -> google.protobuf.Timestamp
-	63, // 12: tracekeep.v1.UnregisteredInterval.end:type_name -> google.protobuf.Timestamp
-	0,  // 13: tracekeep.v1.ListPacksRequest.selector:type_name -> tracekeep.v1.Selector
-	11, // 14: tracekeep.v1.ListPacksResponse.cursor:type_name -> tracekeep.v1.Cursor
-	12, // 15: tracekeep.v1.ListPacksResponse.hours:type_name -> tracekeep.v1.Hour
-	16, // 16: tracekeep.v1.ListPacksResponse.captures:type_name -> tracekeep.v1.CaptureCompleteness
-	63, // 17: tracekeep.v1.Hour.hour:type_name -> google.protobuf.Timestamp
-	13, // 18: tracekeep.v1.Hour.scopes:type_name -> tracekeep.v1.Scope
-	19, // 19: tracekeep.v1.Hour.deferred:type_name -> tracekeep.v1.Deferred
-	21, // 20: tracekeep.v1.Hour.losses:type_name -> tracekeep.v1.DeclaredLoss
-	14, // 21: tracekeep.v1.Scope.packs:type_name -> tracekeep.v1.Pack
-	15, // 22: tracekeep.v1.Pack.ranges:type_name -> tracekeep.v1.Range
-	63, // 23: tracekeep.v1.Range.from:type_name -> google.protobuf.Timestamp
-	63, // 24: tracekeep.v1.Range.to:type_name -> google.protobuf.Timestamp
-	6,  // 25: tracekeep.v1.CaptureCompleteness.capture:type_name -> tracekeep.v1.Capture
-	17, // 26: tracekeep.v1.CaptureCompleteness.completeness:type_name -> tracekeep.v1.Completeness
-	15, // 27: tracekeep.v1.Completeness.retained:type_name -> tracekeep.v1.Range
-	18, // 28: tracekeep.v1.Completeness.evicted:type_name -> tracekeep.v1.Run
-	19, // 29: tracekeep.v1.Completeness.deferred:type_name -> tracekeep.v1.Deferred
-	20, // 30: tracekeep.v1.Completeness.gaps:type_name -> tracekeep.v1.Gap
-	21, // 31: tracekeep.v1.Completeness.losses:type_name -> tracekeep.v1.DeclaredLoss
-	22, // 32: tracekeep.v1.Completeness.crash_gaps:type_name -> tracekeep.v1.CrashGap
-	23, // 33: tracekeep.v1.Completeness.conflicts:type_name -> tracekeep.v1.Conflict
-	63, // 34: tracekeep.v1.Run.from:type_name -> google.protobuf.Timestamp
-	63, // 35: tracekeep.v1.Run.to:type_name -> google.protobuf.Timestamp
-	63, // 36: tracekeep.v1.Deferred.time:type_name -> google.protobuf.Timestamp
-	63, // 37: tracekeep.v1.Gap.start:type_name -> google.protobuf.Timestamp
-	63, // 38: tracekeep.v1.Gap.end:type_name -> google.protobuf.Timestamp
-	63, // 39: tracekeep.v1.DeclaredLoss.from:type_name -> google.protobuf.Timestamp
-	63, // 40: tracekeep.v1.DeclaredLoss.to:type_name -> google.protobuf.Timestamp
-	63, // 41: tracekeep.v1.CrashGap.start:type_name -> google.protobuf.Timestamp
-	63, // 42: tracekeep.v1.CrashGap.end:type_name -> google.protobuf.Timestamp
-	11, // 43: tracekeep.v1.ListScopeChangesRequest.after:type_name -> tracekeep.v1.Cursor
-	0,  // 44: tracekeep.v1.ListScopeChangesRequest.selector:type_name -> tracekeep.v1.Selector
-	26, // 45: tracekeep.v1.ListScopeChangesResponse.events:type_name -> tracekeep.v1.ScopeEvent
-	11, // 46: tracekeep.v1.ListScopeChangesResponse.next:type_name -> tracekeep.v1.Cursor
-	63, // 47: tracekeep.v1.ScopeEvent.hour:type_name -> google.protobuf.Timestamp
-	63, // 48: tracekeep.v1.ScopeEvent.at:type_name -> google.protobuf.Timestamp
-	63, // 49: tracekeep.v1.PackURLResponse.expires:type_name -> google.protobuf.Timestamp
-	63, // 50: tracekeep.v1.RestoreRequest.hour:type_name -> google.protobuf.Timestamp
-	63, // 51: tracekeep.v1.RestoreResponse.time:type_name -> google.protobuf.Timestamp
-	34, // 52: tracekeep.v1.DigestRequest.inputs:type_name -> tracekeep.v1.DigestInput
-	0,  // 53: tracekeep.v1.QueryRecordsRequest.selector:type_name -> tracekeep.v1.Selector
-	38, // 54: tracekeep.v1.QueryRecordsResponse.items:type_name -> tracekeep.v1.RecordItem
-	46, // 55: tracekeep.v1.QueryRecordsResponse.end:type_name -> tracekeep.v1.QueryEnd
-	39, // 56: tracekeep.v1.RecordItem.capture:type_name -> tracekeep.v1.CaptureStart
-	40, // 57: tracekeep.v1.RecordItem.record:type_name -> tracekeep.v1.Record
-	43, // 58: tracekeep.v1.RecordItem.withheld:type_name -> tracekeep.v1.Withheld
-	44, // 59: tracekeep.v1.RecordItem.incomplete:type_name -> tracekeep.v1.Incomplete
-	45, // 60: tracekeep.v1.RecordItem.unknown_tail:type_name -> tracekeep.v1.UnknownTail
-	6,  // 61: tracekeep.v1.CaptureStart.capture:type_name -> tracekeep.v1.Capture
-	17, // 62: tracekeep.v1.CaptureStart.completeness:type_name -> tracekeep.v1.Completeness
-	63, // 63: tracekeep.v1.Record.hour:type_name -> google.protobuf.Timestamp
-	63, // 64: tracekeep.v1.Record.time:type_name -> google.protobuf.Timestamp
-	41, // 65: tracekeep.v1.Record.header:type_name -> tracekeep.v1.HSMSHeader
-	42, // 66: tracekeep.v1.Record.holders:type_name -> tracekeep.v1.Holder
-	63, // 67: tracekeep.v1.Incomplete.hour:type_name -> google.protobuf.Timestamp
-	63, // 68: tracekeep.v1.FindTransactionRequest.hour:type_name -> google.protobuf.Timestamp
-	49, // 69: tracekeep.v1.FindTransactionResponse.key:type_name -> tracekeep.v1.TransactionKey
-	50, // 70: tracekeep.v1.FindTransactionResponse.records:type_name -> tracekeep.v1.TransactionRecord
-	51, // 71: tracekeep.v1.FindTransactionResponse.gaps:type_name -> tracekeep.v1.TransactionGap
-	63, // 72: tracekeep.v1.FindTransactionResponse.hours:type_name -> google.protobuf.Timestamp
-	52, // 73: tracekeep.v1.FindTransactionResponse.conflicts:type_name -> tracekeep.v1.TransactionConflict
-	54, // 74: tracekeep.v1.FindTransactionResponse.unreadable:type_name -> tracekeep.v1.UnreadablePack
-	40, // 75: tracekeep.v1.TransactionRecord.record:type_name -> tracekeep.v1.Record
-	63, // 76: tracekeep.v1.TransactionGap.hours:type_name -> google.protobuf.Timestamp
-	53, // 77: tracekeep.v1.TransactionConflict.versions:type_name -> tracekeep.v1.Holders
-	63, // 78: tracekeep.v1.UnreadablePack.hour:type_name -> google.protobuf.Timestamp
-	0,  // 79: tracekeep.v1.StartExportRequest.selector:type_name -> tracekeep.v1.Selector
-	62, // 80: tracekeep.v1.ListExportsResponse.jobs:type_name -> tracekeep.v1.ExportJob
-	0,  // 81: tracekeep.v1.ExportJob.selector:type_name -> tracekeep.v1.Selector
-	63, // 82: tracekeep.v1.ExportJob.created:type_name -> google.protobuf.Timestamp
-	63, // 83: tracekeep.v1.ExportJob.ended:type_name -> google.protobuf.Timestamp
-	63, // 84: tracekeep.v1.ExportJob.deadline:type_name -> google.protobuf.Timestamp
-	63, // 85: tracekeep.v1.ExportJob.url_expires:type_name -> google.protobuf.Timestamp
-	1,  // 86: tracekeep.v1.MachineService.ListDevices:input_type -> tracekeep.v1.ListDevicesRequest
-	4,  // 87: tracekeep.v1.MachineService.ListCaptures:input_type -> tracekeep.v1.ListCapturesRequest
-	9,  // 88: tracekeep.v1.MachineService.ListPacks:input_type -> tracekeep.v1.ListPacksRequest
-	24, // 89: tracekeep.v1.MachineService.ListScopeChanges:input_type -> tracekeep.v1.ListScopeChangesRequest
-	27, // 90: tracekeep.v1.MachineService.PackURL:input_type -> tracekeep.v1.PackURLRequest
-	30, // 91: tracekeep.v1.MachineService.Restore:input_type -> tracekeep.v1.RestoreRequest
-	33, // 92: tracekeep.v1.MachineService.Digest:input_type -> tracekeep.v1.DigestRequest
-	36, // 93: tracekeep.v1.MachineService.QueryRecords:input_type -> tracekeep.v1.QueryRecordsRequest
-	47, // 94: tracekeep.v1.MachineService.FindTransaction:input_type -> tracekeep.v1.FindTransactionRequest
-	55, // 95: tracekeep.v1.MachineService.StartExport:input_type -> tracekeep.v1.StartExportRequest
-	57, // 96: tracekeep.v1.MachineService.GetExport:input_type -> tracekeep.v1.GetExportRequest
-	58, // 97: tracekeep.v1.MachineService.ListExports:input_type -> tracekeep.v1.ListExportsRequest
-	60, // 98: tracekeep.v1.MachineService.CancelExport:input_type -> tracekeep.v1.CancelExportRequest
-	2,  // 99: tracekeep.v1.MachineService.ListDevices:output_type -> tracekeep.v1.ListDevicesResponse
-	5,  // 100: tracekeep.v1.MachineService.ListCaptures:output_type -> tracekeep.v1.ListCapturesResponse
-	10, // 101: tracekeep.v1.MachineService.ListPacks:output_type -> tracekeep.v1.ListPacksResponse
-	25, // 102: tracekeep.v1.MachineService.ListScopeChanges:output_type -> tracekeep.v1.ListScopeChangesResponse
-	28, // 103: tracekeep.v1.MachineService.PackURL:output_type -> tracekeep.v1.PackURLResponse
-	31, // 104: tracekeep.v1.MachineService.Restore:output_type -> tracekeep.v1.RestoreResponse
-	35, // 105: tracekeep.v1.MachineService.Digest:output_type -> tracekeep.v1.DigestResponse
-	37, // 106: tracekeep.v1.MachineService.QueryRecords:output_type -> tracekeep.v1.QueryRecordsResponse
-	48, // 107: tracekeep.v1.MachineService.FindTransaction:output_type -> tracekeep.v1.FindTransactionResponse
-	56, // 108: tracekeep.v1.MachineService.StartExport:output_type -> tracekeep.v1.StartExportResponse
-	62, // 109: tracekeep.v1.MachineService.GetExport:output_type -> tracekeep.v1.ExportJob
-	59, // 110: tracekeep.v1.MachineService.ListExports:output_type -> tracekeep.v1.ListExportsResponse
-	61, // 111: tracekeep.v1.MachineService.CancelExport:output_type -> tracekeep.v1.CancelExportResponse
-	99, // [99:112] is the sub-list for method output_type
-	86, // [86:99] is the sub-list for method input_type
-	86, // [86:86] is the sub-list for extension type_name
-	86, // [86:86] is the sub-list for extension extendee
-	0,  // [0:86] is the sub-list for field type_name
+	66,  // 0: tracekeep.v1.Selector.from:type_name -> google.protobuf.Timestamp
+	66,  // 1: tracekeep.v1.Selector.to:type_name -> google.protobuf.Timestamp
+	0,   // 2: tracekeep.v1.ListDevicesRequest.selector:type_name -> tracekeep.v1.Selector
+	6,   // 3: tracekeep.v1.ListDevicesResponse.devices:type_name -> tracekeep.v1.Device
+	5,   // 4: tracekeep.v1.ListEquipmentResponse.equipment:type_name -> tracekeep.v1.Equipment
+	66,  // 5: tracekeep.v1.Equipment.last_record:type_name -> google.protobuf.Timestamp
+	66,  // 6: tracekeep.v1.Device.last_record:type_name -> google.protobuf.Timestamp
+	0,   // 7: tracekeep.v1.ListCapturesRequest.selector:type_name -> tracekeep.v1.Selector
+	9,   // 8: tracekeep.v1.ListCapturesResponse.captures:type_name -> tracekeep.v1.Capture
+	66,  // 9: tracekeep.v1.Capture.origin:type_name -> google.protobuf.Timestamp
+	66,  // 10: tracekeep.v1.Capture.last_record:type_name -> google.protobuf.Timestamp
+	10,  // 11: tracekeep.v1.Capture.thinning:type_name -> tracekeep.v1.Thinning
+	11,  // 12: tracekeep.v1.Capture.unregistered:type_name -> tracekeep.v1.UnregisteredInterval
+	66,  // 13: tracekeep.v1.UnregisteredInterval.start:type_name -> google.protobuf.Timestamp
+	66,  // 14: tracekeep.v1.UnregisteredInterval.end:type_name -> google.protobuf.Timestamp
+	0,   // 15: tracekeep.v1.ListPacksRequest.selector:type_name -> tracekeep.v1.Selector
+	14,  // 16: tracekeep.v1.ListPacksResponse.cursor:type_name -> tracekeep.v1.Cursor
+	15,  // 17: tracekeep.v1.ListPacksResponse.hours:type_name -> tracekeep.v1.Hour
+	19,  // 18: tracekeep.v1.ListPacksResponse.captures:type_name -> tracekeep.v1.CaptureCompleteness
+	66,  // 19: tracekeep.v1.Hour.hour:type_name -> google.protobuf.Timestamp
+	16,  // 20: tracekeep.v1.Hour.scopes:type_name -> tracekeep.v1.Scope
+	22,  // 21: tracekeep.v1.Hour.deferred:type_name -> tracekeep.v1.Deferred
+	24,  // 22: tracekeep.v1.Hour.losses:type_name -> tracekeep.v1.DeclaredLoss
+	17,  // 23: tracekeep.v1.Scope.packs:type_name -> tracekeep.v1.Pack
+	18,  // 24: tracekeep.v1.Pack.ranges:type_name -> tracekeep.v1.Range
+	66,  // 25: tracekeep.v1.Range.from:type_name -> google.protobuf.Timestamp
+	66,  // 26: tracekeep.v1.Range.to:type_name -> google.protobuf.Timestamp
+	9,   // 27: tracekeep.v1.CaptureCompleteness.capture:type_name -> tracekeep.v1.Capture
+	20,  // 28: tracekeep.v1.CaptureCompleteness.completeness:type_name -> tracekeep.v1.Completeness
+	18,  // 29: tracekeep.v1.Completeness.retained:type_name -> tracekeep.v1.Range
+	21,  // 30: tracekeep.v1.Completeness.evicted:type_name -> tracekeep.v1.Run
+	22,  // 31: tracekeep.v1.Completeness.deferred:type_name -> tracekeep.v1.Deferred
+	23,  // 32: tracekeep.v1.Completeness.gaps:type_name -> tracekeep.v1.Gap
+	24,  // 33: tracekeep.v1.Completeness.losses:type_name -> tracekeep.v1.DeclaredLoss
+	25,  // 34: tracekeep.v1.Completeness.crash_gaps:type_name -> tracekeep.v1.CrashGap
+	26,  // 35: tracekeep.v1.Completeness.conflicts:type_name -> tracekeep.v1.Conflict
+	66,  // 36: tracekeep.v1.Run.from:type_name -> google.protobuf.Timestamp
+	66,  // 37: tracekeep.v1.Run.to:type_name -> google.protobuf.Timestamp
+	66,  // 38: tracekeep.v1.Deferred.time:type_name -> google.protobuf.Timestamp
+	66,  // 39: tracekeep.v1.Gap.start:type_name -> google.protobuf.Timestamp
+	66,  // 40: tracekeep.v1.Gap.end:type_name -> google.protobuf.Timestamp
+	66,  // 41: tracekeep.v1.DeclaredLoss.from:type_name -> google.protobuf.Timestamp
+	66,  // 42: tracekeep.v1.DeclaredLoss.to:type_name -> google.protobuf.Timestamp
+	66,  // 43: tracekeep.v1.CrashGap.start:type_name -> google.protobuf.Timestamp
+	66,  // 44: tracekeep.v1.CrashGap.end:type_name -> google.protobuf.Timestamp
+	14,  // 45: tracekeep.v1.ListScopeChangesRequest.after:type_name -> tracekeep.v1.Cursor
+	0,   // 46: tracekeep.v1.ListScopeChangesRequest.selector:type_name -> tracekeep.v1.Selector
+	29,  // 47: tracekeep.v1.ListScopeChangesResponse.events:type_name -> tracekeep.v1.ScopeEvent
+	14,  // 48: tracekeep.v1.ListScopeChangesResponse.next:type_name -> tracekeep.v1.Cursor
+	66,  // 49: tracekeep.v1.ScopeEvent.hour:type_name -> google.protobuf.Timestamp
+	66,  // 50: tracekeep.v1.ScopeEvent.at:type_name -> google.protobuf.Timestamp
+	66,  // 51: tracekeep.v1.PackURLResponse.expires:type_name -> google.protobuf.Timestamp
+	66,  // 52: tracekeep.v1.RestoreRequest.hour:type_name -> google.protobuf.Timestamp
+	66,  // 53: tracekeep.v1.RestoreResponse.time:type_name -> google.protobuf.Timestamp
+	37,  // 54: tracekeep.v1.DigestRequest.inputs:type_name -> tracekeep.v1.DigestInput
+	0,   // 55: tracekeep.v1.QueryRecordsRequest.selector:type_name -> tracekeep.v1.Selector
+	41,  // 56: tracekeep.v1.QueryRecordsResponse.items:type_name -> tracekeep.v1.RecordItem
+	49,  // 57: tracekeep.v1.QueryRecordsResponse.end:type_name -> tracekeep.v1.QueryEnd
+	42,  // 58: tracekeep.v1.RecordItem.capture:type_name -> tracekeep.v1.CaptureStart
+	43,  // 59: tracekeep.v1.RecordItem.record:type_name -> tracekeep.v1.Record
+	46,  // 60: tracekeep.v1.RecordItem.withheld:type_name -> tracekeep.v1.Withheld
+	47,  // 61: tracekeep.v1.RecordItem.incomplete:type_name -> tracekeep.v1.Incomplete
+	48,  // 62: tracekeep.v1.RecordItem.unknown_tail:type_name -> tracekeep.v1.UnknownTail
+	9,   // 63: tracekeep.v1.CaptureStart.capture:type_name -> tracekeep.v1.Capture
+	20,  // 64: tracekeep.v1.CaptureStart.completeness:type_name -> tracekeep.v1.Completeness
+	66,  // 65: tracekeep.v1.Record.hour:type_name -> google.protobuf.Timestamp
+	66,  // 66: tracekeep.v1.Record.time:type_name -> google.protobuf.Timestamp
+	44,  // 67: tracekeep.v1.Record.header:type_name -> tracekeep.v1.HSMSHeader
+	45,  // 68: tracekeep.v1.Record.holders:type_name -> tracekeep.v1.Holder
+	66,  // 69: tracekeep.v1.Incomplete.hour:type_name -> google.protobuf.Timestamp
+	66,  // 70: tracekeep.v1.FindTransactionRequest.hour:type_name -> google.protobuf.Timestamp
+	52,  // 71: tracekeep.v1.FindTransactionResponse.key:type_name -> tracekeep.v1.TransactionKey
+	53,  // 72: tracekeep.v1.FindTransactionResponse.records:type_name -> tracekeep.v1.TransactionRecord
+	54,  // 73: tracekeep.v1.FindTransactionResponse.gaps:type_name -> tracekeep.v1.TransactionGap
+	66,  // 74: tracekeep.v1.FindTransactionResponse.hours:type_name -> google.protobuf.Timestamp
+	55,  // 75: tracekeep.v1.FindTransactionResponse.conflicts:type_name -> tracekeep.v1.TransactionConflict
+	57,  // 76: tracekeep.v1.FindTransactionResponse.unreadable:type_name -> tracekeep.v1.UnreadablePack
+	43,  // 77: tracekeep.v1.TransactionRecord.record:type_name -> tracekeep.v1.Record
+	66,  // 78: tracekeep.v1.TransactionGap.hours:type_name -> google.protobuf.Timestamp
+	56,  // 79: tracekeep.v1.TransactionConflict.versions:type_name -> tracekeep.v1.Holders
+	66,  // 80: tracekeep.v1.UnreadablePack.hour:type_name -> google.protobuf.Timestamp
+	0,   // 81: tracekeep.v1.StartExportRequest.selector:type_name -> tracekeep.v1.Selector
+	65,  // 82: tracekeep.v1.ListExportsResponse.jobs:type_name -> tracekeep.v1.ExportJob
+	0,   // 83: tracekeep.v1.ExportJob.selector:type_name -> tracekeep.v1.Selector
+	66,  // 84: tracekeep.v1.ExportJob.created:type_name -> google.protobuf.Timestamp
+	66,  // 85: tracekeep.v1.ExportJob.ended:type_name -> google.protobuf.Timestamp
+	66,  // 86: tracekeep.v1.ExportJob.deadline:type_name -> google.protobuf.Timestamp
+	66,  // 87: tracekeep.v1.ExportJob.url_expires:type_name -> google.protobuf.Timestamp
+	1,   // 88: tracekeep.v1.MachineService.ListDevices:input_type -> tracekeep.v1.ListDevicesRequest
+	3,   // 89: tracekeep.v1.MachineService.ListEquipment:input_type -> tracekeep.v1.ListEquipmentRequest
+	7,   // 90: tracekeep.v1.MachineService.ListCaptures:input_type -> tracekeep.v1.ListCapturesRequest
+	12,  // 91: tracekeep.v1.MachineService.ListPacks:input_type -> tracekeep.v1.ListPacksRequest
+	27,  // 92: tracekeep.v1.MachineService.ListScopeChanges:input_type -> tracekeep.v1.ListScopeChangesRequest
+	30,  // 93: tracekeep.v1.MachineService.PackURL:input_type -> tracekeep.v1.PackURLRequest
+	33,  // 94: tracekeep.v1.MachineService.Restore:input_type -> tracekeep.v1.RestoreRequest
+	36,  // 95: tracekeep.v1.MachineService.Digest:input_type -> tracekeep.v1.DigestRequest
+	39,  // 96: tracekeep.v1.MachineService.QueryRecords:input_type -> tracekeep.v1.QueryRecordsRequest
+	50,  // 97: tracekeep.v1.MachineService.FindTransaction:input_type -> tracekeep.v1.FindTransactionRequest
+	58,  // 98: tracekeep.v1.MachineService.StartExport:input_type -> tracekeep.v1.StartExportRequest
+	60,  // 99: tracekeep.v1.MachineService.GetExport:input_type -> tracekeep.v1.GetExportRequest
+	61,  // 100: tracekeep.v1.MachineService.ListExports:input_type -> tracekeep.v1.ListExportsRequest
+	63,  // 101: tracekeep.v1.MachineService.CancelExport:input_type -> tracekeep.v1.CancelExportRequest
+	2,   // 102: tracekeep.v1.MachineService.ListDevices:output_type -> tracekeep.v1.ListDevicesResponse
+	4,   // 103: tracekeep.v1.MachineService.ListEquipment:output_type -> tracekeep.v1.ListEquipmentResponse
+	8,   // 104: tracekeep.v1.MachineService.ListCaptures:output_type -> tracekeep.v1.ListCapturesResponse
+	13,  // 105: tracekeep.v1.MachineService.ListPacks:output_type -> tracekeep.v1.ListPacksResponse
+	28,  // 106: tracekeep.v1.MachineService.ListScopeChanges:output_type -> tracekeep.v1.ListScopeChangesResponse
+	31,  // 107: tracekeep.v1.MachineService.PackURL:output_type -> tracekeep.v1.PackURLResponse
+	34,  // 108: tracekeep.v1.MachineService.Restore:output_type -> tracekeep.v1.RestoreResponse
+	38,  // 109: tracekeep.v1.MachineService.Digest:output_type -> tracekeep.v1.DigestResponse
+	40,  // 110: tracekeep.v1.MachineService.QueryRecords:output_type -> tracekeep.v1.QueryRecordsResponse
+	51,  // 111: tracekeep.v1.MachineService.FindTransaction:output_type -> tracekeep.v1.FindTransactionResponse
+	59,  // 112: tracekeep.v1.MachineService.StartExport:output_type -> tracekeep.v1.StartExportResponse
+	65,  // 113: tracekeep.v1.MachineService.GetExport:output_type -> tracekeep.v1.ExportJob
+	62,  // 114: tracekeep.v1.MachineService.ListExports:output_type -> tracekeep.v1.ListExportsResponse
+	64,  // 115: tracekeep.v1.MachineService.CancelExport:output_type -> tracekeep.v1.CancelExportResponse
+	102, // [102:116] is the sub-list for method output_type
+	88,  // [88:102] is the sub-list for method input_type
+	88,  // [88:88] is the sub-list for extension type_name
+	88,  // [88:88] is the sub-list for extension extendee
+	0,   // [0:88] is the sub-list for field type_name
 }
 
 func init() { file_tracekeep_v1_machine_proto_init() }
@@ -5017,38 +5166,38 @@ func file_tracekeep_v1_machine_proto_init() {
 		return
 	}
 	file_tracekeep_v1_machine_proto_msgTypes[0].OneofWrappers = []any{}
-	file_tracekeep_v1_machine_proto_msgTypes[3].OneofWrappers = []any{}
 	file_tracekeep_v1_machine_proto_msgTypes[6].OneofWrappers = []any{}
-	file_tracekeep_v1_machine_proto_msgTypes[7].OneofWrappers = []any{}
-	file_tracekeep_v1_machine_proto_msgTypes[8].OneofWrappers = []any{}
-	file_tracekeep_v1_machine_proto_msgTypes[17].OneofWrappers = []any{}
-	file_tracekeep_v1_machine_proto_msgTypes[18].OneofWrappers = []any{}
+	file_tracekeep_v1_machine_proto_msgTypes[9].OneofWrappers = []any{}
+	file_tracekeep_v1_machine_proto_msgTypes[10].OneofWrappers = []any{}
+	file_tracekeep_v1_machine_proto_msgTypes[11].OneofWrappers = []any{}
 	file_tracekeep_v1_machine_proto_msgTypes[20].OneofWrappers = []any{}
 	file_tracekeep_v1_machine_proto_msgTypes[21].OneofWrappers = []any{}
-	file_tracekeep_v1_machine_proto_msgTypes[22].OneofWrappers = []any{}
-	file_tracekeep_v1_machine_proto_msgTypes[36].OneofWrappers = []any{}
-	file_tracekeep_v1_machine_proto_msgTypes[37].OneofWrappers = []any{}
-	file_tracekeep_v1_machine_proto_msgTypes[38].OneofWrappers = []any{
+	file_tracekeep_v1_machine_proto_msgTypes[23].OneofWrappers = []any{}
+	file_tracekeep_v1_machine_proto_msgTypes[24].OneofWrappers = []any{}
+	file_tracekeep_v1_machine_proto_msgTypes[25].OneofWrappers = []any{}
+	file_tracekeep_v1_machine_proto_msgTypes[39].OneofWrappers = []any{}
+	file_tracekeep_v1_machine_proto_msgTypes[40].OneofWrappers = []any{}
+	file_tracekeep_v1_machine_proto_msgTypes[41].OneofWrappers = []any{
 		(*RecordItem_Capture)(nil),
 		(*RecordItem_Record)(nil),
 		(*RecordItem_Withheld)(nil),
 		(*RecordItem_Incomplete)(nil),
 		(*RecordItem_UnknownTail)(nil),
 	}
-	file_tracekeep_v1_machine_proto_msgTypes[40].OneofWrappers = []any{}
-	file_tracekeep_v1_machine_proto_msgTypes[44].OneofWrappers = []any{}
-	file_tracekeep_v1_machine_proto_msgTypes[45].OneofWrappers = []any{}
+	file_tracekeep_v1_machine_proto_msgTypes[43].OneofWrappers = []any{}
+	file_tracekeep_v1_machine_proto_msgTypes[47].OneofWrappers = []any{}
 	file_tracekeep_v1_machine_proto_msgTypes[48].OneofWrappers = []any{}
-	file_tracekeep_v1_machine_proto_msgTypes[49].OneofWrappers = []any{}
 	file_tracekeep_v1_machine_proto_msgTypes[51].OneofWrappers = []any{}
-	file_tracekeep_v1_machine_proto_msgTypes[62].OneofWrappers = []any{}
+	file_tracekeep_v1_machine_proto_msgTypes[52].OneofWrappers = []any{}
+	file_tracekeep_v1_machine_proto_msgTypes[54].OneofWrappers = []any{}
+	file_tracekeep_v1_machine_proto_msgTypes[65].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_tracekeep_v1_machine_proto_rawDesc), len(file_tracekeep_v1_machine_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   63,
+			NumMessages:   66,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

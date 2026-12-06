@@ -148,6 +148,11 @@ func TestReads(t *testing.T) {
 			devs.Msg.Devices[0].GetLastRecord().AsTime().UnixNano() != base+9 {
 			t.Errorf("ListDevices = %v, %v", devs, err)
 		}
+		eqs, err := w.cl.ListEquipment(ctx, reader(&tkv1.ListEquipmentRequest{}))
+		if err != nil || len(eqs.Msg.Equipment) != 1 || eqs.Msg.Equipment[0].EquipmentId != equipment ||
+			eqs.Msg.Equipment[0].GetLastRecord().AsTime().UnixNano() != base+9 {
+			t.Errorf("ListEquipment = %v, %v", eqs, err)
+		}
 		caps, err := w.cl.ListCaptures(ctx, reader(&tkv1.ListCapturesRequest{Selector: window}))
 		if err != nil || len(caps.Msg.Captures) != 1 || caps.Msg.Captures[0].CaptureId != capture.String() ||
 			caps.Msg.Captures[0].State != catalog.StateOpen || caps.Msg.Captures[0].Origin.AsTime().UnixNano() != base {

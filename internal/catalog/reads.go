@@ -261,6 +261,47 @@ func (c *Catalog) ListDevices(ctx context.Context, sel Selector, q time.Duration
 	return out, nil
 }
 
+// EquipmentInfo is one equipment as ListEquipment reports it (api.md §10.1).
+type EquipmentInfo struct {
+	ID string
+	// LastRecordNS is the time of the latest highest-seq record of its admitted captures, nil before any.
+	LastRecordNS *int64
+}
+
+// ListEquipment lists every equipment with an admitted capture, its latest record first, one without a record last, then by ID.
+func (c *Catalog) ListEquipment(ctx context.Context) ([]EquipmentInfo, error) {
+	var rows []struct {
+		ID   string        `db:"equipment_id"`
+		Last sql.NullInt64 `db:"last_record"`
+	}
+	err := c.snapshot(ctx, func(tx *sqlx.Tx) error {
+		return tx.SelectContext(ctx, &rows, `SELECT equipment_id, MAX(highest_seq_ts) AS last_record
+			FROM captures WHERE state IN `+admittedStates+` GROUP BY equipment_id`)
+	})
+	if err != nil {
+		return nil, fmt.Errorf("catalog: list equipment: %w", err)
+	}
+	out := make([]EquipmentInfo, 0, len(rows))
+	for _, r := range rows {
+		out = append(out, EquipmentInfo{ID: r.ID, LastRecordNS: nullable(r.Last)})
+	}
+	// The engines order NULLs apart, so the order is Go's.
+	slices.SortFunc(out, func(a, b EquipmentInfo) int {
+		switch {
+		case a.LastRecordNS == nil && b.LastRecordNS != nil:
+			return 1
+		case a.LastRecordNS != nil && b.LastRecordNS == nil:
+			return -1
+		case a.LastRecordNS != nil && *a.LastRecordNS != *b.LastRecordNS:
+			return cmp.Compare(*b.LastRecordNS, *a.LastRecordNS)
+		}
+
+		return cmp.Compare(a.ID, b.ID)
+	})
+
+	return out, nil
+}
+
 // seriesKey is a series of the selected equipment as ListDevices groups it.
 type seriesKey struct{ device, source string }
 

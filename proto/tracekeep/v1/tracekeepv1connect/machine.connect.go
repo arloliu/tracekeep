@@ -40,6 +40,9 @@ const (
 	// MachineServiceListDevicesProcedure is the fully-qualified name of the MachineService's
 	// ListDevices RPC.
 	MachineServiceListDevicesProcedure = "/tracekeep.v1.MachineService/ListDevices"
+	// MachineServiceListEquipmentProcedure is the fully-qualified name of the MachineService's
+	// ListEquipment RPC.
+	MachineServiceListEquipmentProcedure = "/tracekeep.v1.MachineService/ListEquipment"
 	// MachineServiceListCapturesProcedure is the fully-qualified name of the MachineService's
 	// ListCaptures RPC.
 	MachineServiceListCapturesProcedure = "/tracekeep.v1.MachineService/ListCaptures"
@@ -79,6 +82,8 @@ const (
 type MachineServiceClient interface {
 	// ListDevices answers, per series (a device as one source recorded it), its latest endpoint, open captures, overlap, last record and whether the window holds a gap.
 	ListDevices(context.Context, *connect.Request[v1.ListDevicesRequest]) (*connect.Response[v1.ListDevicesResponse], error)
+	// ListEquipment answers every equipment with an admitted capture and its last record, newest first, for a page's equipment field.
+	ListEquipment(context.Context, *connect.Request[v1.ListEquipmentRequest]) (*connect.Response[v1.ListEquipmentResponse], error)
 	// ListCaptures answers the captures the selector selects, each with its unregistered intervals and overlap.
 	ListCaptures(context.Context, *connect.Request[v1.ListCapturesRequest]) (*connect.Response[v1.ListCapturesResponse], error)
 	// ListPacks answers every hour of the window and every selected capture's completeness, after the change cursor's watermark.
@@ -120,6 +125,12 @@ func NewMachineServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			httpClient,
 			baseURL+MachineServiceListDevicesProcedure,
 			connect.WithSchema(machineServiceMethods.ByName("ListDevices")),
+			connect.WithClientOptions(opts...),
+		),
+		listEquipment: connect.NewClient[v1.ListEquipmentRequest, v1.ListEquipmentResponse](
+			httpClient,
+			baseURL+MachineServiceListEquipmentProcedure,
+			connect.WithSchema(machineServiceMethods.ByName("ListEquipment")),
 			connect.WithClientOptions(opts...),
 		),
 		listCaptures: connect.NewClient[v1.ListCapturesRequest, v1.ListCapturesResponse](
@@ -200,6 +211,7 @@ func NewMachineServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 // machineServiceClient implements MachineServiceClient.
 type machineServiceClient struct {
 	listDevices      *connect.Client[v1.ListDevicesRequest, v1.ListDevicesResponse]
+	listEquipment    *connect.Client[v1.ListEquipmentRequest, v1.ListEquipmentResponse]
 	listCaptures     *connect.Client[v1.ListCapturesRequest, v1.ListCapturesResponse]
 	listPacks        *connect.Client[v1.ListPacksRequest, v1.ListPacksResponse]
 	listScopeChanges *connect.Client[v1.ListScopeChangesRequest, v1.ListScopeChangesResponse]
@@ -217,6 +229,11 @@ type machineServiceClient struct {
 // ListDevices calls tracekeep.v1.MachineService.ListDevices.
 func (c *machineServiceClient) ListDevices(ctx context.Context, req *connect.Request[v1.ListDevicesRequest]) (*connect.Response[v1.ListDevicesResponse], error) {
 	return c.listDevices.CallUnary(ctx, req)
+}
+
+// ListEquipment calls tracekeep.v1.MachineService.ListEquipment.
+func (c *machineServiceClient) ListEquipment(ctx context.Context, req *connect.Request[v1.ListEquipmentRequest]) (*connect.Response[v1.ListEquipmentResponse], error) {
+	return c.listEquipment.CallUnary(ctx, req)
 }
 
 // ListCaptures calls tracekeep.v1.MachineService.ListCaptures.
@@ -283,6 +300,8 @@ func (c *machineServiceClient) CancelExport(ctx context.Context, req *connect.Re
 type MachineServiceHandler interface {
 	// ListDevices answers, per series (a device as one source recorded it), its latest endpoint, open captures, overlap, last record and whether the window holds a gap.
 	ListDevices(context.Context, *connect.Request[v1.ListDevicesRequest]) (*connect.Response[v1.ListDevicesResponse], error)
+	// ListEquipment answers every equipment with an admitted capture and its last record, newest first, for a page's equipment field.
+	ListEquipment(context.Context, *connect.Request[v1.ListEquipmentRequest]) (*connect.Response[v1.ListEquipmentResponse], error)
 	// ListCaptures answers the captures the selector selects, each with its unregistered intervals and overlap.
 	ListCaptures(context.Context, *connect.Request[v1.ListCapturesRequest]) (*connect.Response[v1.ListCapturesResponse], error)
 	// ListPacks answers every hour of the window and every selected capture's completeness, after the change cursor's watermark.
@@ -320,6 +339,12 @@ func NewMachineServiceHandler(svc MachineServiceHandler, opts ...connect.Handler
 		MachineServiceListDevicesProcedure,
 		svc.ListDevices,
 		connect.WithSchema(machineServiceMethods.ByName("ListDevices")),
+		connect.WithHandlerOptions(opts...),
+	)
+	machineServiceListEquipmentHandler := connect.NewUnaryHandler(
+		MachineServiceListEquipmentProcedure,
+		svc.ListEquipment,
+		connect.WithSchema(machineServiceMethods.ByName("ListEquipment")),
 		connect.WithHandlerOptions(opts...),
 	)
 	machineServiceListCapturesHandler := connect.NewUnaryHandler(
@@ -398,6 +423,8 @@ func NewMachineServiceHandler(svc MachineServiceHandler, opts ...connect.Handler
 		switch r.URL.Path {
 		case MachineServiceListDevicesProcedure:
 			machineServiceListDevicesHandler.ServeHTTP(w, r)
+		case MachineServiceListEquipmentProcedure:
+			machineServiceListEquipmentHandler.ServeHTTP(w, r)
 		case MachineServiceListCapturesProcedure:
 			machineServiceListCapturesHandler.ServeHTTP(w, r)
 		case MachineServiceListPacksProcedure:
@@ -433,6 +460,10 @@ type UnimplementedMachineServiceHandler struct{}
 
 func (UnimplementedMachineServiceHandler) ListDevices(context.Context, *connect.Request[v1.ListDevicesRequest]) (*connect.Response[v1.ListDevicesResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tracekeep.v1.MachineService.ListDevices is not implemented"))
+}
+
+func (UnimplementedMachineServiceHandler) ListEquipment(context.Context, *connect.Request[v1.ListEquipmentRequest]) (*connect.Response[v1.ListEquipmentResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("tracekeep.v1.MachineService.ListEquipment is not implemented"))
 }
 
 func (UnimplementedMachineServiceHandler) ListCaptures(context.Context, *connect.Request[v1.ListCapturesRequest]) (*connect.Response[v1.ListCapturesResponse], error) {

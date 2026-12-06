@@ -85,6 +85,11 @@ func (r *recorder) ListDevices(ctx context.Context, _ *connect.Request[tkv1.List
 	return connect.NewResponse(&tkv1.ListDevicesResponse{}), nil
 }
 
+func (r *recorder) ListEquipment(ctx context.Context, _ *connect.Request[tkv1.ListEquipmentRequest]) (*connect.Response[tkv1.ListEquipmentResponse], error) {
+	r.enter(ctx, auth.OpListEquipment)
+	return connect.NewResponse(&tkv1.ListEquipmentResponse{}), nil
+}
+
 func (r *recorder) ListCaptures(ctx context.Context, _ *connect.Request[tkv1.ListCapturesRequest]) (*connect.Response[tkv1.ListCapturesResponse], error) {
 	r.enter(ctx, auth.OpListCaptures)
 	return connect.NewResponse(&tkv1.ListCapturesResponse{}), nil
@@ -187,11 +192,12 @@ func calls(c tracekeepv1connect.MachineServiceClient, token string) map[string]c
 	_, e6 := c.Restore(ctx, withToken(&tkv1.RestoreRequest{}, token))
 	_, e7 := c.Digest(ctx, withToken(&tkv1.DigestRequest{}, token))
 	_, e8 := c.FindTransaction(ctx, withToken(&tkv1.FindTransactionRequest{}, token))
+	_, e9 := c.ListEquipment(ctx, withToken(&tkv1.ListEquipmentRequest{}, token))
 
 	return map[string]connect.Code{
 		auth.OpListDevices: code(e1), auth.OpListCaptures: code(e2), auth.OpListPacks: code(e3),
 		auth.OpListScopeChanges: code(e4), auth.OpPackURL: code(e5), auth.OpRestore: code(e6), auth.OpDigest: code(e7),
-		auth.OpFindTransaction: code(e8),
+		auth.OpFindTransaction: code(e8), auth.OpListEquipment: code(e9),
 	}
 }
 
@@ -211,7 +217,7 @@ func TestEveryOperationBehindAuth(t *testing.T) {
 			t.Errorf("%s with an unknown token = %v, want unauthenticated", op, code)
 		}
 	}
-	lists := []string{auth.OpListDevices, auth.OpListCaptures, auth.OpListScopeChanges}
+	lists := []string{auth.OpListDevices, auth.OpListEquipment, auth.OpListCaptures, auth.OpListScopeChanges}
 	for _, p := range []struct {
 		token, subject string
 		admitted       []string
@@ -239,13 +245,13 @@ func TestEveryOperationBehindAuth(t *testing.T) {
 	if s, _ := rec.ran(auth.OpListPacks); s != "reader" {
 		t.Errorf("ListPacks ran as %q, want the reader's principal", s)
 	}
-	if n := rec.count(); n != 1+5+5+1 {
+	if n := rec.count(); n != 1+6+6+1 {
 		t.Errorf("%d handlers ran, want only the admitted ones", n)
 	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	if f.n[auth.ReasonMissing] != 8 || f.n[auth.ReasonStatic] != 8 || f.n[auth.ReasonForbidden] != 20 {
-		t.Errorf("auth failures %v, want 8 missing, 8 static, 20 forbidden", f.n)
+	if f.n[auth.ReasonMissing] != 9 || f.n[auth.ReasonStatic] != 9 || f.n[auth.ReasonForbidden] != 22 {
+		t.Errorf("auth failures %v, want 9 missing, 9 static, 22 forbidden", f.n)
 	}
 }
 
