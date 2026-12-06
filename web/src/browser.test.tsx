@@ -1,3 +1,4 @@
+
 import type { MessageInitShape } from "@bufbuild/protobuf";
 import { timestampDate, timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError, type ConnectRouter } from "@connectrpc/connect";
@@ -98,7 +99,8 @@ test("selecting a device lists its captures and their completeness by hour, with
   const { router } = renderApp("/?equipment=T-1&last=6h", machine(asked));
   await userEvent.click(await screen.findByRole("checkbox", { name: "Device eq-a" }));
   await waitFor(() => { expect(router.state.location.search.devices).toEqual(["eq-a"]); });
-  expect(await screen.findAllByText(capID)).toHaveLength(2); // its row and its completeness
+  expect(await screen.findAllByTitle(capID)).toHaveLength(3); // its row, its completeness and its hours column, by its first eight characters
+  expect(screen.getAllByRole("button", { name: `Copy ${capID}` })).toHaveLength(2);
   const sel = asked.captures[0]?.selector;
   expect(sel?.devices).toEqual(["eq-a"]);
   expect(sel?.sources).toEqual([]); // every source
@@ -330,7 +332,7 @@ test("an operation the roles do not admit says so where its result would be", as
       },
     }),
   );
-  expect(await screen.findByText("Your roles do not admit this.")).toBeInTheDocument();
+  expect(await screen.findByText("Your account lacks the role this needs. Ask an administrator to grant it.")).toBeInTheDocument();
 });
 
 describe("the selector in the URL", () => {

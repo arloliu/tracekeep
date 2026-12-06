@@ -1200,4 +1200,6 @@ The owner chose on 2026-12-06 to rework them in the order of the common queries:
   Filtering on payload content stays deferred (§10.1); a quick find searches the records loaded in the page, and says so.
 - **`ListEquipment`** lists every equipment with a capture in the catalog and its last record, newest first, for the equipment field's completion; there is no equipment page.
 - Each operation ships with the phase whose page uses it, in a pull request of its own; each phase changes `api.md` §10.3 with its code.
-- The unused dark theme is removed; the visual language is chosen in its phase from two or three prototypes.
+- The unused dark theme is removed; the visual language is chosen in its phase from two or three prototypes:
+  of three (a slate and amber "safelight", an indigo "wafer", and "two channels"), the owner chose two channels,
+  an instrument panel's white and graphite green with the two directions drawn as a scope's two channels, in Atkinson Hyperlegible and JetBrains Mono.

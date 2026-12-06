@@ -19,7 +19,7 @@ export function useMe(): Me {
 export function Allowed({ role, children }: { role: string; children: ReactNode }) {
   const me = useMe();
   if (!me.roles.includes(role)) {
-    return <p className="text-muted-foreground">Your roles do not admit this page; it needs {role}.</p>;
+    return <p className="text-muted-foreground">This page needs the {role} role. Ask an administrator to grant it.</p>;
   }
   return children;
 }

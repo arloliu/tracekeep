@@ -3,28 +3,33 @@
 
 
 :root {
-  --radius: 0.5rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  /* ok and warn are dark enough to be text on the background and on their own tint (WCAG AA). */
-  --ok: oklch(0.48 0.12 150);
-  --warn: oklch(0.5 0.11 65);
+  /* The "two channels" palette (T-81): an instrument panel's white and graphite green,
+     the two directions a scope's two channels. Every text colour is at least 4.5:1 on the ground, the surface,
+     the selection and its own tint (WCAG AA). */
+  --radius: 0.375rem;
+  --background: #f4f6f5;
+  --foreground: #15201b;
+  --card: #ffffff;
+  --card-foreground: #15201b;
+  --popover: #ffffff;
+  --popover-foreground: #15201b;
+  --primary: #1e5c48;
+  --primary-foreground: #ffffff;
+  --secondary: #eaefec;
+  --secondary-foreground: #15201b;
+  --muted: #e3f0ea;
+  --muted-foreground: #4d5b55;
+  --accent: #e3f0ea;
+  --accent-foreground: #15201b;
+  --destructive: #b0261c;
+  --border: #d3dad6;
+  --input: #d3dad6;
+  --ring: #1e5c48;
+  --ok: #1e6b3a;
+  --warn: #8f4e00;
+  /* to-host is what the equipment sends, to-equipment what the host sends. */
+  --to-host: #0a6577;
+  --to-equipment: #94306e;
 }
 
 @theme inline {
@@ -51,6 +56,10 @@
   --color-ring: var(--ring);
   --color-ok: var(--ok);
   --color-warn: var(--warn);
+  --color-to-host: var(--to-host);
+  --color-to-equipment: var(--to-equipment);
+  --font-sans: "Atkinson Hyperlegible", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
 }
 
 @layer base {
@@ -59,5 +68,15 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
+  }
+}
+
+/* The native checkbox and radio keep their roles and keyboard, drawn in the palette. */
+@layer base {
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--primary);
+    width: 1rem;
+    height: 1rem;
   }
 }

@@ -30,7 +30,7 @@ test("navigation shows what the roles admit", async () => {
   renderApp("/");
   expect(await screen.findByRole("link", { name: "Exports" })).toBeInTheDocument();
   expect(screen.queryByRole("link", { name: "Records" })).not.toBeInTheDocument();
-  expect(screen.getByText("Your roles do not admit this page; it needs viewer.")).toBeInTheDocument();
+  expect(screen.getByText("This page needs the viewer role. Ask an administrator to grant it.")).toBeInTheDocument();
 });
 
 test("sign-out posts to /auth/logout and shows the sign-in page", async () => {
@@ -89,7 +89,7 @@ test("a session far from its expiry is not asked again", async () => {
 test("a session no role maps is signed in and admitted to nothing", async () => {
   stubFetch({ "/auth/me": () => json({ subject: "carol", roles: null, expiry: "2099-01-01T00:00:00Z" }) });
   renderApp("/");
-  expect(await screen.findByText("Your roles do not admit this page; it needs viewer.")).toBeInTheDocument();
+  expect(await screen.findByText("This page needs the viewer role. Ask an administrator to grant it.")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "Sign out" })).toBeInTheDocument();
   expect(screen.queryByRole("link", { name: "Records" })).not.toBeInTheDocument();
 });

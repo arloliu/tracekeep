@@ -575,12 +575,22 @@ At load the application asks `GET /auth/me`:
 401 shows a sign-in page whose one button opens `/auth/login?return=<the current path and query>`;
 404, a host without people's sign-in, shows a page saying so, with nothing to sign in to.
 An operation answering `unauthenticated`, such as a session that expired while a page was open, returns to the sign-in page keeping the return path;
-`permission_denied` shows, where the operation's result would be, that the principal's roles do not admit it.
+`permission_denied` shows, where the operation's result would be, that the principal's roles lack the one it needs, and to ask an administrator for it;
+any other failure says, where it can, what to do (try again, narrow the window, correct the request), followed by the server's message.
 Sign-out is a same-origin `POST /auth/logout`, then the sign-in page.
 Navigation shows what the roles admit: the browser and the records with `viewer`, exports with `exporter`;
 the server checks every operation regardless.
 The pages call only the operations a cookie admits (§10.2), so they never issue a pack's download, which `PackURL` alone does;
 an export's bundle is the one download they offer.
+
+**Look.**
+The pages speak an operator's words, in one light palette (T-81): an instrument panel's white and graphite green,
+the two directions a scope's two channels (equipment to host teal, host to equipment plum), so a primary and its reply read as a pair;
+every text colour is at least 4.5:1 on what it is drawn on (WCAG AA).
+The type is Atkinson Hyperlegible, and JetBrains Mono for data; both are bundled and served by the API, the only origin the CSP admits, their licences beside them under `/licenses/`.
+A button's keyboard focus is an opaque ring in the primary colour, a field's its border in it.
+Checkboxes and radios stay native controls, drawn in the palette.
+A capture's ID shows its first eight characters, the whole one its title, with a button copying it whole.
 
 **Pages.**
 Every page keeps its state in its URL's search parameters, so a link names what it shows,
@@ -622,6 +632,7 @@ The header's links to the browser and the records keep the page's equipment, ser
   A reply selects its primary when the list holds it, the nearest before it of its capture, epoch, session, system bytes and stream with the function before the reply's;
   else it links to the records of its system bytes in its capture and the window (`system_bytes`, §10.1), which the URL keeps as `sb`.
   A record's context links to the 50 seqs either side of it in its capture and the window, and to a minute either side of it in the series, neither with the predicates.
+  A record's panel copies a link to a page that reads it alone: its series, its capture, its seq as the range, and the window.
   While a row is selected, ↑ and ↓ select the row before or after it and Esc closes the panel, which a close button also does; a field keeps its keys.
   A quick find selects, in turn, the loaded records whose SML, system bytes or seq hold its text, and says it searches the loaded records only.
   A stream that reads offers to stop: stopped, it keeps the items that came and offers to continue as an interrupted one does, without an error.
