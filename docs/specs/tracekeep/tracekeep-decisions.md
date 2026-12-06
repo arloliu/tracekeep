@@ -1192,7 +1192,7 @@ Three code reviews of `web/src/` on 2026-12-06 (kept outside the repository) fou
 one section an operation, one column a field, the spec's words as the pages' copy,
 so the engineer assembles each answer, and a few defects besides, a window cut to the minute on every Apply among them.
 The owner chose on 2026-12-06 to rework them in the order of the common queries:
-**find traffic in a window, read a command's transaction, see a hit's context, judge completeness, export** (`docs/plans/web-ui-rework.md`).
+**find traffic in a window, read a command's transaction, see a hit's context, judge completeness, export** (the web UI rework plan, done in #155 to #161 and closed; its last text at 0ca367a).
 - An equipment with **one series selects it by itself**; with more, the series are selected by clicking their rows.
 - A reply's primary is **found among the loaded records only**: `FindTransaction` keeps starting from a primary.
   When the primary is not loaded, the page offers the records of the reply's capture with its system bytes.
