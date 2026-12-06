@@ -126,6 +126,8 @@ type Counters struct {
 	DroppedBytes uint64
 	AfterStop    uint64
 	Panics       uint64
+	// OrderingUncertain counts the records marked ordering-uncertain, a lane's drop of one included (T-75).
+	OrderingUncertain uint64
 }
 
 // RecorderParams sizes the lanes.
@@ -167,6 +169,7 @@ type Recorder struct {
 	dropBytes atomic.Uint64
 	afterStop atomic.Uint64
 	panics    atomic.Uint64
+	uncertain atomic.Uint64
 
 	hooks [numHooks]func()
 }
@@ -231,6 +234,7 @@ func (r *Recorder) Observe(o *Observation) {
 	var q tracepack.Quality
 	if a.OrderingUncertain {
 		q |= tracepack.QualityOrderingUncertain
+		r.uncertain.Add(1)
 	}
 	if a.Step {
 		// Queued whatever becomes of the ordinary record, and retired only once queued,
@@ -362,6 +366,7 @@ func (r *Recorder) Counters() Counters {
 	s.DroppedBytes = r.dropBytes.Load()
 	s.AfterStop = r.afterStop.Load()
 	s.Panics = r.panics.Load()
+	s.OrderingUncertain = r.uncertain.Load()
 
 	return s
 }

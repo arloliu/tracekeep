@@ -74,6 +74,23 @@ func TestObserveQueuesACopy(t *testing.T) {
 	}
 }
 
+// A record observed before its predecessor is marked ordering-uncertain and counted; one at or after it is neither (T-75).
+func TestObserveCountsOrderingUncertain(t *testing.T) {
+	t.Parallel()
+	r, _ := newTestRecorder(t, RecorderParams{})
+	for _, mono := range []int64{10, 5, 10, 7} {
+		r.Observe(frameObs(mono, nil))
+	}
+	for i, want := range []bool{false, true, false, true} {
+		if e := popOrdinary(t, r); e.Quality.HasAny(tracepack.QualityOrderingUncertain) != want {
+			t.Errorf("record %d: quality %v, want ordering-uncertain %v", i+1, e.Quality, want)
+		}
+	}
+	if got := r.Counters().OrderingUncertain; got != 2 {
+		t.Errorf("ordering-uncertain = %d, want 2", got)
+	}
+}
+
 func TestObserveClockStepGoesFirstToTheReservedLane(t *testing.T) {
 	t.Parallel()
 	r, c := newTestRecorder(t, RecorderParams{})
