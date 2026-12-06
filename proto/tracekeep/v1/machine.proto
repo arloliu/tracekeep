@@ -362,6 +362,8 @@ message QueryRecordsRequest {
   uint32 limit = 8;
   // cursor continues a previous answer of the same selector and predicates.
   string cursor = 9;
+  // system_bytes, four bytes as on the wire, selects the data and control records whose HSMS header carries them.
+  optional bytes system_bytes = 10;
 }
 
 // QueryRecordsResponse is one batch: items up to 128 KiB in the stream's encoding, the cursor after the last, and end on the last batch.

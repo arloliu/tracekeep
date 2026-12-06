@@ -155,6 +155,7 @@ so a writer held by ingest delays the answer by at most that; past it the reques
   "include_transport_events": false,
   "seq_from": 1200,
   "seq_to": 1800,
+  "system_bytes": "AAAAKg==",
   "limit": 5000,
   "cursor": "..."
 }
@@ -168,6 +169,9 @@ so a writer held by ingest delays the answer by at most that; past it the reques
   transport events are excluded unless asked for, by `include_transport_events` or by naming the kind.
 - `seq_from` and `seq_to`, inclusive, require the selector's `capture_id`, since seqs are a capture's, and select producer seqs, so the close record is outside any range;
   a reversed range is refused.
+- `system_bytes`, four bytes as on the wire (base64 in JSON), selects the data and control records whose HSMS header carries them available, an unobserved record never,
+  so a reply's primary is found by its transaction's system bytes (T-81); any other length is refused.
+  `StartExport` does not take it.
 - `limit` counts records only, 5,000 when 0; a limit above 50,000 is refused.
 - `cursor` is the token a previous answer of the same selector and predicates returned;
   one that does not parse, or that another selector or other predicates issued, is refused.
@@ -198,7 +202,7 @@ a decode that failed or was cancelled is never remembered, and nothing is rememb
   so a close record always reads after every producer seq of its hour, and an archive and the segments registered after it share a cluster.
   Overlapping captures are separate merges, since neither of tracepack's merge orders keeps captures apart.
 - **Filters**: the window, the kinds and the direction are tracepack's filter.
-  The `messages` list and the seq range are applied by tracekeep to each record the merge yields, the list as one or-ed predicate from the record's HSMS header;
+  The `messages` list, the seq range and `system_bytes` are applied by tracekeep to each record the merge yields, the list as one or-ed predicate from the record's HSMS header;
   only a list of exact `SxFy` entries alone may also be passed to tracepack's filter, since tracepack would refuse a record a wildcard entry admits.
   An unobserved record (thinned by the producer) carries no message and matches no `messages` entry;
   otherwise it is streamed and flagged unobserved.

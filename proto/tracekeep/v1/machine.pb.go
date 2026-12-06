@@ -2601,7 +2601,9 @@ type QueryRecordsRequest struct {
 	// limit counts records, 5,000 when 0, at most 50,000.
 	Limit uint32 `protobuf:"varint,8,opt,name=limit,proto3" json:"limit,omitempty"`
 	// cursor continues a previous answer of the same selector and predicates.
-	Cursor        string `protobuf:"bytes,9,opt,name=cursor,proto3" json:"cursor,omitempty"`
+	Cursor string `protobuf:"bytes,9,opt,name=cursor,proto3" json:"cursor,omitempty"`
+	// system_bytes, four bytes as on the wire, selects the data and control records whose HSMS header carries them.
+	SystemBytes   []byte `protobuf:"bytes,10,opt,name=system_bytes,json=systemBytes,proto3,oneof" json:"system_bytes,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -2697,6 +2699,13 @@ func (x *QueryRecordsRequest) GetCursor() string {
 		return x.Cursor
 	}
 	return ""
+}
+
+func (x *QueryRecordsRequest) GetSystemBytes() []byte {
+	if x != nil {
+		return x.SystemBytes
+	}
+	return nil
 }
 
 // QueryRecordsResponse is one batch: items up to 128 KiB in the stream's encoding, the cursor after the last, and end on the last batch.
@@ -4761,7 +4770,7 @@ const file_tracekeep_v1_machine_proto_rawDesc = "" +
 	"\boriginal\x18\x03 \x01(\fR\boriginal\"N\n" +
 	"\x0eDigestResponse\x12\"\n" +
 	"\rdigest_key_id\x18\x01 \x01(\tR\vdigestKeyId\x12\x18\n" +
-	"\adigests\x18\x02 \x03(\fR\adigests\"\xd5\x02\n" +
+	"\adigests\x18\x02 \x03(\fR\adigests\"\x8e\x03\n" +
 	"\x13QueryRecordsRequest\x122\n" +
 	"\bselector\x18\x01 \x01(\v2\x16.tracekeep.v1.SelectorR\bselector\x12\x1a\n" +
 	"\bmessages\x18\x02 \x03(\tR\bmessages\x12\x1c\n" +
@@ -4771,9 +4780,12 @@ const file_tracekeep_v1_machine_proto_rawDesc = "" +
 	"\bseq_from\x18\x06 \x01(\x04H\x00R\aseqFrom\x88\x01\x01\x12\x1a\n" +
 	"\x06seq_to\x18\a \x01(\x04H\x01R\x05seqTo\x88\x01\x01\x12\x14\n" +
 	"\x05limit\x18\b \x01(\rR\x05limit\x12\x16\n" +
-	"\x06cursor\x18\t \x01(\tR\x06cursorB\v\n" +
+	"\x06cursor\x18\t \x01(\tR\x06cursor\x12&\n" +
+	"\fsystem_bytes\x18\n" +
+	" \x01(\fH\x02R\vsystemBytes\x88\x01\x01B\v\n" +
 	"\t_seq_fromB\t\n" +
-	"\a_seq_to\"\x95\x01\n" +
+	"\a_seq_toB\x0f\n" +
+	"\r_system_bytes\"\x95\x01\n" +
 	"\x14QueryRecordsResponse\x12.\n" +
 	"\x05items\x18\x01 \x03(\v2\x18.tracekeep.v1.RecordItemR\x05items\x12\x16\n" +
 	"\x06cursor\x18\x02 \x01(\tR\x06cursor\x12-\n" +
