@@ -52,7 +52,7 @@ func TestSessionCookieCredential(t *testing.T) {
 		t.Fatalf("Check(ListCaptures) = %+v, %v; want person-1 by session", got, err)
 	}
 	// The browser's operations a viewer's cookie admits.
-	for _, op := range []string{OpListDevices, OpListPacks, OpListScopeChanges, OpQueryRecords, OpFindTransaction} {
+	for _, op := range []string{OpListDevices, OpListEquipment, OpListPacks, OpListScopeChanges, OpQueryRecords, OpFindTransaction} {
 		if _, err := a.Check(cookieRequest(http.MethodPost, publicURL, session), op); err != nil {
 			t.Errorf("Check(%s) by a viewer's cookie = %v", op, err)
 		}

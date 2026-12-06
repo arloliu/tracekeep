@@ -386,11 +386,14 @@ func TestListDevices(t *testing.T) {
 	})
 }
 
-// ListEquipment lists every equipment with an admitted capture and its latest record, newest first,
-// one without a record yet last; a rejected capture names no equipment.
+// ListEquipment lists every equipment with an admitted capture and its latest record, newest first and then by ID,
+// one without a record yet last; a rejected capture names no equipment, and an empty catalog lists none.
 func TestListEquipment(t *testing.T) {
 	t.Parallel()
 	engines(t, func(t *testing.T, c *Catalog) {
+		if got, err := c.ListEquipment(t.Context()); err != nil || len(got) != 0 {
+			t.Fatalf("ListEquipment of an empty catalog = %v, %v", got, err)
+		}
 		a := described(t, c, spec{instance: newID(t), origin: 1})
 		lastRecord(t, c, a, 40)
 		b := described(t, c, spec{instance: newID(t), origin: 50})
@@ -400,6 +403,12 @@ func TestListEquipment(t *testing.T) {
 		described(t, c, spec{instance: newID(t), origin: 3, equipmentID: "T3", rejectIt: true})
 		d := described(t, c, spec{instance: newID(t), origin: 4, equipmentID: "T4"})
 		lastRecord(t, c, d, 120)
+		// A stopped capture counts; a capture without a record beside one with a record leaves the latest record.
+		e := described(t, c, spec{instance: newID(t), origin: 5, equipmentID: "T5"})
+		lastRecord(t, c, e, 90)
+		exec(t, c, `UPDATE captures SET state = 'stopped' WHERE capture_id = ?`, e[:])
+		described(t, c, spec{instance: newID(t), origin: 6, equipmentID: "T5"})
+		described(t, c, spec{instance: newID(t), origin: 7, equipmentID: "T0"})
 
 		got, err := c.ListEquipment(t.Context())
 		if err != nil {
@@ -416,7 +425,7 @@ func TestListEquipment(t *testing.T) {
 		for _, e := range got {
 			out = append(out, fmt.Sprintf("%s@%d", e.ID, last(e)))
 		}
-		if want := []string{"T4@120", "T1@90", "T2@-1"}; !slices.Equal(out, want) {
+		if want := []string{"T4@120", "T1@90", "T5@90", "T0@-1", "T2@-1"}; !slices.Equal(out, want) {
 			t.Errorf("ListEquipment = %v, want %v", out, want)
 		}
 	})
