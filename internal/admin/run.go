@@ -205,7 +205,9 @@ func onScan(ctx context.Context, a *Admin, args []string) (any, error) {
 	}
 	equipment := ""
 	if len(args) == 4 {
-		equipment = args[3]
+		if equipment = args[3]; equipment == "" {
+			return nil, fmt.Errorf("%w: scan ordering: the equipment id is empty", ErrUsage)
+		}
 	}
 
 	return a.ScanOrdering(ctx, equipment, from, to)
