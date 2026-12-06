@@ -58,7 +58,7 @@ export function ExportLink({ search, from, to }: { search: RecordsSearch; from: 
       to="/exports/new"
       search={{
         equipment: search.equipment, devices: search.devices, sources: search.sources, capture: search.capture, from: from.toISOString(), to: to.toISOString(),
-        messages: search.messages, dir: search.dir, kinds: search.kinds, events: search.events, seqFrom: search.seqFrom, seqTo: search.seqTo,
+        messages: search.messages, dir: search.dir, kinds: search.kinds, events: search.events, seqFrom: search.seqFrom, seqTo: search.seqTo, sb: search.sb,
       }}
       className="text-sm text-primary underline-offset-4 hover:underline"
     >
@@ -174,6 +174,9 @@ function ConfirmExport({ search }: { search: RecordsSearch }) {
       )}
       {(search.seqFrom !== undefined || search.seqTo !== undefined) && (
         <p className="text-sm text-muted-foreground">The records page's seq range is not applied: an export takes none.</p>
+      )}
+      {search.sb !== undefined && (
+        <p className="text-sm text-muted-foreground">The records page's system bytes are not applied: an export takes none.</p>
       )}
       {start.isError && <ErrorNote error={start.error} />}
       <Button disabled={start.isPending} onClick={() => { start.mutate(sel); }}>

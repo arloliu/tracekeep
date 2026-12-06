@@ -1,7 +1,7 @@
 import type { MessageInitShape } from "@bufbuild/protobuf";
 import { Code, ConnectError } from "@connectrpc/connect";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { useMachine } from "@/api";
 import { whenUnauthenticated } from "@/auth";
@@ -75,8 +75,10 @@ export function useRecordStream(req: RecordsRequest) {
     setS(initial(req));
   }
   const run = s.run;
+  const running = useRef<AbortController>(undefined);
   useEffect(() => {
     const ctl = new AbortController();
+    running.current = ctl;
     void (async () => {
       try {
         for await (const res of machine.queryRecords({ ...run.req, cursor: run.cursor }, { signal: ctl.signal })) {
@@ -107,5 +109,10 @@ export function useRecordStream(req: RecordsRequest) {
   const more = (cursor: string) => {
     setS((prev) => ({ ...prev, status: "streaming", error: undefined, end: undefined, run: { req: prev.run.req, cursor } }));
   };
-  return { stream: s, more };
+  // stop ends a stream that is reading, as an interruption the user asked for, which continues as any other.
+  const stop = () => {
+    running.current?.abort();
+    setS((prev) => (prev.status === "streaming" ? { ...prev, status: "interrupted", error: new ConnectError("stopped", Code.Canceled) } : prev));
+  };
+  return { stream: s, more, stop };
 }

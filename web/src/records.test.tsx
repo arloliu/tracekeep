@@ -163,8 +163,116 @@ test("a selected record shows its header, SML, holders and transaction, looked u
   await userEvent.click(within(list).getByRole("button", { name: "Seq 8" }));
   const reply = screen.getByRole("complementary", { name: "Selected" });
   expect(await within(reply).findByText("The body does not render: bad item length")).toBeInTheDocument();
-  expect(within(reply).getByText("A reply: its transaction is looked up from its primary.")).toBeInTheDocument();
   expect(looked).toHaveLength(lookups);
+  // Its primary is loaded: the reply selects it, and the primary's transaction selects a loaded record, not one the list lacks.
+  await userEvent.click(within(reply).getByRole("button", { name: "seq 7" }));
+  const primary = screen.getByRole("complementary", { name: "Selected" });
+  expect(within(primary).getByRole("heading", { name: "Seq 7" })).toBeInTheDocument();
+  const tx = await within(primary).findByRole("list", { name: "Transaction records" });
+  expect(within(tx).getByRole("button", { name: "seq 7" })).toBeInTheDocument();
+  expect(within(tx).queryByRole("button", { name: "seq 9" })).not.toBeInTheDocument();
+});
+
+test("a reply whose primary is not loaded searches its system bytes in its capture, and the search asks QueryRecords for them", async () => {
+  const asked: QueryRecordsRequest[] = [];
+  renderApp(
+    `/records?equipment=T-1&${window}&messages=%5B%22S6F12%22%5D`,
+    stream(asked, function* () {
+      yield { items: [start(), record(8n, { header: { stream: 6, function: 12, systemBytes: new Uint8Array([0, 0, 0, 7]) } })], end: { records: 1n } };
+    }),
+  );
+  await userEvent.click(await screen.findByRole("button", { name: "Seq 8" }));
+  const link = within(screen.getByRole("complementary", { name: "Selected" })).getByRole("link", { name: "the records of system bytes 00000007" });
+  const url = new URL(link.getAttribute("href") ?? "", "https://h");
+  expect(url.searchParams.get("sb")).toBe("00000007");
+  expect(url.searchParams.get("capture")).toBe(capID);
+  expect(url.searchParams.get("messages")).toBeNull();
+  await userEvent.click(link);
+  await waitFor(() => { expect(asked).toHaveLength(2); });
+  expect(Array.from(asked[1].systemBytes ?? [])).toEqual([0, 0, 0, 7]);
+  expect(asked[1].messages).toEqual([]);
+  // The filter bar holds them under Advanced, kept by an Apply and refused unless eight hex digits.
+  const sb = await screen.findByLabelText("System bytes");
+  expect(sb).toHaveValue("00000007");
+  await userEvent.clear(sb);
+  await userEvent.type(sb, "0000007");
+  await userEvent.click(screen.getByRole("button", { name: "Apply" }));
+  expect(screen.getByText(/System bytes are eight hex digits\./)).toBeInTheDocument();
+  await userEvent.type(sb, "A");
+  await userEvent.click(screen.getByRole("button", { name: "Apply" }));
+  await waitFor(() => { expect(asked).toHaveLength(3); });
+  expect(Array.from(asked[2].systemBytes ?? [])).toEqual([0, 0, 0, 0x7a]);
+});
+
+test("a selected record's context reads 50 seqs either side in its capture, or a minute either side", async () => {
+  renderApp(`/records?equipment=T-1&${window}&dir=%22to_host%22`, stream([], function* () { yield { items: [start(), record(7n)], end: { records: 1n } }; }));
+  await userEvent.click(await screen.findByRole("button", { name: "Seq 7" }));
+  const panel = screen.getByRole("complementary", { name: "Selected" });
+  const seqs = new URL(within(panel).getByRole("link", { name: "50 seqs either side" }).getAttribute("href") ?? "", "https://h");
+  expect([seqs.searchParams.get("capture"), seqs.searchParams.get("seqFrom"), seqs.searchParams.get("seqTo"), seqs.searchParams.get("dir")]).toEqual([capID, '"0"', '"57"', null]);
+  const minute = new URL(within(panel).getByRole("link", { name: "A minute either side" }).getAttribute("href") ?? "", "https://h");
+  expect([minute.searchParams.get("from"), minute.searchParams.get("to"), minute.searchParams.get("capture")]).toEqual(["2026-10-31T07:59:07.000Z", "2026-10-31T08:01:07.000Z", null]);
+  // Both read the record's own series, not every series the page reads.
+  expect([minute.searchParams.get("devices"), minute.searchParams.get("sources"), seqs.searchParams.get("devices")]).toEqual(['["eq-a"]', '["gw-a"]', '["eq-a"]']);
+});
+
+test("the keys move the selection and Esc closes it; the list has a header and a row's date shows where it changes", async () => {
+  renderApp(`/records?equipment=T-1&${window}`, stream([], function* () { yield { items: [start(), record(7n), record(8n)], end: { records: 2n } }; }));
+  const list = await screen.findByRole("list", { name: "Records" });
+  expect(screen.getByText("Dir")).toBeInTheDocument();
+  const times = within(list).getAllByRole("time").map((t) => t.textContent);
+  expect(times[0]).toMatch(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:07\.000$/);
+  expect(times[1]).toMatch(/^\d{2}:\d{2}:08\.000$/);
+  await userEvent.click(within(list).getByRole("button", { name: "Seq 7" }));
+  const heading = () => within(screen.getByRole("complementary", { name: "Selected" })).getByRole("heading", { level: 3 }).textContent;
+  await userEvent.keyboard("{ArrowDown}");
+  expect(heading()).toBe("Seq 8");
+  await userEvent.keyboard("{ArrowDown}");
+  expect(heading()).toBe("Seq 8");
+  await userEvent.keyboard("{ArrowUp}{ArrowUp}");
+  expect(heading()).toMatch(/^Capture /);
+  await userEvent.keyboard("{Escape}");
+  expect(screen.queryByRole("complementary", { name: "Selected" })).not.toBeInTheDocument();
+  await userEvent.click(within(list).getByRole("button", { name: "Seq 8" }));
+  await userEvent.click(screen.getByRole("button", { name: "Close" }));
+  expect(screen.queryByRole("complementary", { name: "Selected" })).not.toBeInTheDocument();
+});
+
+test("a quick find selects the loaded records that match, without asking the server", async () => {
+  const asked: QueryRecordsRequest[] = [];
+  renderApp(`/records?equipment=T-1&${window}`, stream(asked, function* () { yield { items: [start(), record(7n), record(8n), record(9n), record(128n, { sml: "<B 0x00>" })], end: { records: 4n } }; }));
+  await screen.findByRole("button", { name: "Seq 128" });
+  await userEvent.type(screen.getByLabelText("Find in the loaded records"), "/* seq 8");
+  expect(screen.getByText(/^1 match in the 4 loaded records/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "Next match" }));
+  expect(within(screen.getByRole("complementary", { name: "Selected" })).getByRole("heading", { level: 3 })).toHaveTextContent("Seq 8");
+  await userEvent.clear(screen.getByLabelText("Find in the loaded records"));
+  await userEvent.type(screen.getByLabelText("Find in the loaded records"), "00000009");
+  await userEvent.click(screen.getByRole("button", { name: "Previous match" }));
+  expect(within(screen.getByRole("complementary", { name: "Selected" })).getByRole("heading", { level: 3 })).toHaveTextContent("Seq 9");
+  // A seq matches by its digits, as the rest does by its text.
+  await userEvent.clear(screen.getByLabelText("Find in the loaded records"));
+  await userEvent.type(screen.getByLabelText("Find in the loaded records"), "28");
+  await userEvent.click(screen.getByRole("button", { name: "Next match" }));
+  expect(within(screen.getByRole("complementary", { name: "Selected" })).getByRole("heading", { level: 3 })).toHaveTextContent("Seq 128");
+  expect(asked).toHaveLength(1);
+});
+
+test("stopping a stream keeps what it read and offers to continue", async () => {
+  const asked: QueryRecordsRequest[] = [];
+  renderApp(
+    `/records?equipment=T-1&${window}`,
+    stream(asked, async function* (_req, ctx) {
+      yield { items: [start(), record(7n)], cursor: "c1" };
+      await new Promise((_, reject) => { ctx.signal.addEventListener("abort", () => { reject(new Error("aborted")); }); });
+    }),
+  );
+  await screen.findByRole("button", { name: "Seq 7" });
+  await userEvent.click(screen.getByRole("button", { name: "Stop" }));
+  expect(screen.getByText("Stopped after 1 record in the list.")).toBeInTheDocument();
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Seq 7" })).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Continue" })).toBeInTheDocument();
 });
 
 test("a limit's cursor offers the next page, whose items join the same list", async () => {
