@@ -13,7 +13,7 @@ The sections below are authoritative; a disagreement is a defect in this summary
 Contract changes go through proposals, which the subject [README.md](README.md) lists.
 
 - **Contract**: protobuf served by connect-go, gRPC for Go clients and JSON over HTTP for the browser, from one definition (§10.1).
-- **Operations**: `ListDevices`, `ListCaptures`, `ListPacks`, `ListScopeChanges`, `PackURL`, `QueryRecords`, `FindTransaction`, `StartExport` with `GetExport`, `ListExports` and `CancelExport`, `Restore`, `Digest`, admin (§10.1 table).
+- **Operations**: `ListDevices`, `ListEquipment`, `ListCaptures`, `ListPacks`, `ListScopeChanges`, `PackURL`, `QueryRecords`, `FindTransaction`, `StartExport` with `GetExport`, `ListExports` and `CancelExport`, `Restore`, `Digest`, admin (§10.1 table).
 - **Selector**: reads name (`equipment_id`, devices, sources, window), a device being a unit of the equipment and a source the deployment that recorded it;
   omitting the devices or the sources selects all of them (§10.1 *Selector*).
 - **`PackURL`**: a download URL that expires before its object can be deleted, or `pack-superseded`; it makes the VE service a privileged reader of packs (T-5).
@@ -43,6 +43,7 @@ gRPC for Go clients, JSON over HTTP for the browser, one definition.
 | Operation | Answers |
 |---|---|
 | `ListDevices(selector)` | per series: its device and its source, its captures' `capture_method`, `equipment_endpoint`, `device_id`, how many captures are open, whether any captures overlap (§7.3 *Overlap*), the last record time, whether the window holds a gap |
+| `ListEquipment()` | every equipment with an admitted capture in the catalog and its last record time, the latest of its captures' highest-seq records, newest first and one without a record last; it takes no selector and serves the pages' equipment field (T-81) |
 | `ListCaptures(selector)` | captures with state, device, source, `capture_method`, `vantage` and `source_dialect` (a log capture's, `logfeed.md` §15.8), `recorder_instance_id`, `previous_capture_id`, unregistered intervals and the `overlap` flag (§7.3), thinning parameters (each entry's stream, function and `source`, with `keep_every_n` and `keep_interval_ms` when its `source` parses as `producer.md` §4.6's convention, T-47), processing configuration ids |
 | `ListPacks(selector)` | per hour and scope: state, revision, packs with their ranges, gaps with time intervals, deferred seqs, declared losses with their action ids, crash gaps, conflicts, unknown tail, `no-data` hours (§7.3) — LS-10 |
 | `ListScopeChanges(after seq, selector)` | `scope_events` (`created`, `settled`, `reopened`, `conflict`, `terminated`, `excluded`, `unmergeable`) after a cursor, paginated, with the epoch — LS-11; one global cursor, returning only the selected equipment's, devices' and sources' events |
@@ -442,7 +443,7 @@ otherwise it is a URL on the API itself carrying a download token, and the API s
   with the flag on, a bearer token is compared in constant time with each configured static token, read by reference, which names its subject and roles;
   with it off, none is consulted, whatever the IdP's state.
   It is a service credential: people's sign-in never accepts it, so a host where people sign in names an IdP (T-48).
-- **Roles**: `pack-reader` (PackURL), `pack-reader` or `viewer` (ListDevices, ListCaptures, ListPacks, ListScopeChanges, T-41), `viewer` (QueryRecords, FindTransaction), `scorer` (Digest), `exporter` (StartExport, GetExport, ListExports, CancelExport), `restorer`, `admin`, separately granted;
+- **Roles**: `pack-reader` (PackURL), `pack-reader` or `viewer` (ListDevices, ListEquipment, ListCaptures, ListPacks, ListScopeChanges, T-41), `viewer` (QueryRecords, FindTransaction), `scorer` (Digest), `exporter` (StartExport, GetExport, ListExports, CancelExport), `restorer`, `admin`, separately granted;
   `ListPacks` is the completeness view the browser shows, and grants no download, which `PackURL` alone issues.
   Each operation names the roles any one of which admits it, `admin` alone admitting admin;
   a principal holding none of them, and any operation the table does not name, is refused as `forbidden`.
@@ -515,7 +516,7 @@ Every answer under `/auth/` carries `Cache-Control: no-store`, and the callback'
   then opens the sealing, then the expiry, allowing the clock tolerance of `auth.oidc.leeway`.
 - **What a cookie admits**: a request authenticated by its session cookie is admitted only
   as a `POST` whose `Origin` is `api.public_url`'s origin (scheme, host and port), so a cross-site page can neither send it nor read its answer, else `csrf`;
-  and only on the operations the browser uses: `ListDevices`, `ListCaptures`, `ListPacks`, `ListScopeChanges`, `QueryRecords`, `FindTransaction`, `StartExport`, `GetExport`, `ListExports` and `CancelExport`, else `session-scope`.
+  and only on the operations the browser uses: `ListDevices`, `ListEquipment`, `ListCaptures`, `ListPacks`, `ListScopeChanges`, `QueryRecords`, `FindTransaction`, `StartExport`, `GetExport`, `ListExports` and `CancelExport`, else `session-scope`.
   `PackURL`, `Restore`, `Digest` and `Admin` never admit a cookie.
   The role check follows, as for every principal; the principal's `Via` is `session`.
   `/download/` checks its token and never reads a cookie (§10.1 *Downloads*);

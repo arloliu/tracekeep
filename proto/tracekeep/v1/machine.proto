@@ -13,6 +13,8 @@ option go_package = "github.com/arloliu/tracekeep/proto/tracekeep/v1;tracekeepv1
 service MachineService {
   // ListDevices answers, per series (a device as one source recorded it), its latest endpoint, open captures, overlap, last record and whether the window holds a gap.
   rpc ListDevices(ListDevicesRequest) returns (ListDevicesResponse);
+  // ListEquipment answers every equipment with an admitted capture and its last record, newest first, for a page's equipment field.
+  rpc ListEquipment(ListEquipmentRequest) returns (ListEquipmentResponse);
   // ListCaptures answers the captures the selector selects, each with its unregistered intervals and overlap.
   rpc ListCaptures(ListCapturesRequest) returns (ListCapturesResponse);
   // ListPacks answers every hour of the window and every selected capture's completeness, after the change cursor's watermark.
@@ -60,6 +62,19 @@ message ListDevicesRequest {
 
 message ListDevicesResponse {
   repeated Device devices = 1;
+}
+
+message ListEquipmentRequest {}
+
+message ListEquipmentResponse {
+  repeated Equipment equipment = 1;
+}
+
+// Equipment is one equipment the catalog has a capture of.
+message Equipment {
+  string equipment_id = 1;
+  // last_record is the time of its captures' latest highest-seq record, unset before any.
+  google.protobuf.Timestamp last_record = 2;
 }
 
 // Device is one series: a device of the equipment as one source recorded it.

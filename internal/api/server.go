@@ -79,6 +79,7 @@ var _ tracekeepv1connect.MachineServiceHandler = (*Server)(nil)
 // Catalog is what the machine API reads and writes of the catalog; a *catalog.Catalog is one.
 type Catalog interface {
 	ListDevices(ctx context.Context, sel catalog.Selector, q time.Duration) ([]catalog.DeviceInfo, error)
+	ListEquipment(ctx context.Context) ([]catalog.EquipmentInfo, error)
 	ListCaptures(ctx context.Context, sel catalog.Selector, q time.Duration) ([]catalog.CaptureInfo, error)
 	ListPacks(ctx context.Context, sel catalog.Selector, q time.Duration) (catalog.Listing, error)
 	ListScopeChanges(ctx context.Context, after catalog.Cursor, sel catalog.Selector, limit int) (catalog.Changes, error)
@@ -118,7 +119,7 @@ func PrincipalFrom(ctx context.Context) (auth.Principal, bool) {
 
 // operations are the procedures the service serves; any other path under it is opUnknown, one label, and refused.
 var operations = map[string]bool{
-	auth.OpListDevices: true, auth.OpListCaptures: true, auth.OpListPacks: true, auth.OpListScopeChanges: true, auth.OpPackURL: true,
+	auth.OpListDevices: true, auth.OpListEquipment: true, auth.OpListCaptures: true, auth.OpListPacks: true, auth.OpListScopeChanges: true, auth.OpPackURL: true,
 	auth.OpRestore: true, auth.OpDigest: true, auth.OpAdmin: true, auth.OpQueryRecords: true, auth.OpFindTransaction: true,
 	auth.OpStartExport: true, auth.OpGetExport: true, auth.OpListExports: true, auth.OpCancelExport: true,
 }
