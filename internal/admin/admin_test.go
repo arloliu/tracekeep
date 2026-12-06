@@ -20,6 +20,8 @@ import (
 	"github.com/arloliu/tracekeep/internal/bus"
 	"github.com/arloliu/tracekeep/internal/catalog"
 	"github.com/arloliu/tracekeep/internal/catalog/catalogtest"
+	"github.com/arloliu/tracekeep/internal/records"
+	"github.com/arloliu/tracekeep/internal/store"
 	"github.com/arloliu/tracekeep/internal/testbus"
 )
 
@@ -560,6 +562,48 @@ func TestReadCommandsAudited(t *testing.T) {
 		}
 		if _, err := admin.Run(ctx, a, []string{"parked list"}); !errors.Is(err, admin.ErrUsage) {
 			t.Errorf("parked list as one word = %v, want a usage error", err)
+		}
+	})
+}
+
+// scan ordering reads every equipment's wire captures, or one's, reports a pack it cannot read with its capture, and is audited;
+// its arguments are checked before anything is read, and its refusals never quote them.
+func TestScanOrderingThroughRun(t *testing.T) {
+	t.Parallel()
+	catalogtest.Engines(t, func(t *testing.T, c *catalog.Catalog) {
+		ctx := t.Context()
+		ids := catalogtest.SeedFleet(t, c, 2, 1, 1) // segments registered, their objects never put: each read finds them gone
+		a := &admin.Admin{Catalog: c, Actor: "scan-op", Records: &records.Reader{Catalog: c, Store: store.NewMem(), MaxReaders: 16}}
+		from := time.Unix(0, catalogtest.FleetOrigin).UTC()
+		window := []string{"scan", "ordering", from.Format(time.RFC3339), from.Add(time.Hour).Format(time.RFC3339)}
+		out, err := admin.Run(ctx, a, window)
+		scan, ok := out.(admin.OrderingScan)
+		if err != nil || !ok || scan.Captures != 2 || len(scan.Rows) != 0 || len(scan.Incomplete) != 2 ||
+			scan.Incomplete[0].Capture != ids[0] || scan.Incomplete[0].Reason != records.ReasonGone {
+			t.Fatalf("scan = %+v, %v; want two captures, each's hour gone", out, err)
+		}
+		out, err = admin.Run(ctx, a, append(window, "--equipment", catalogtest.FleetEquipment(1)))
+		if scan, ok := out.(admin.OrderingScan); err != nil || !ok || scan.Captures != 1 || scan.Incomplete[0].Capture != ids[1] {
+			t.Errorf("one equipment's scan = %+v, %v; want its capture alone", out, err)
+		}
+		if rows, err := c.AuditByActor(ctx, "scan-op"); err != nil || len(rows) != 2 || rows[0].Action != "scan ordering" {
+			t.Errorf("audit = %+v, %v; want a row per scan", rows, err)
+		}
+		const secret = "operator-typed-secret"
+		for _, words := range [][]string{
+			{"scan", "ordering"},
+			{"scan", "ordering", secret, window[3]},
+			{"scan", "ordering", window[3], window[2]},
+			{"scan", "ordering", window[2], window[3], "--equipment"},
+			{"scan", "ordering", window[2], window[3], "--device", secret},
+		} {
+			if _, err := admin.Run(ctx, a, words); !errors.Is(err, admin.ErrUsage) || strings.Contains(err.Error(), secret) {
+				t.Errorf("%q = %v, want a usage error quoting none of it", words, err)
+			}
+		}
+		a.Records = nil
+		if _, err := admin.Run(ctx, a, window); err == nil || errors.Is(err, admin.ErrUsage) {
+			t.Errorf("a scan without a records reader = %v, want refused", err)
 		}
 	})
 }
