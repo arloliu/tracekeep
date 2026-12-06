@@ -49,6 +49,19 @@ export function Time({ ts }: { ts: Timestamp | undefined }) {
   );
 }
 
+// TimeOfDay shows a timestamp's time of day in the chosen zone, to the millisecond, with its date when withDate, its whole time as its title.
+export function TimeOfDay({ ts, withDate }: { ts: Timestamp | undefined; withDate?: boolean }) {
+  const { zone } = useZone();
+  if (!ts) return <span className="text-muted-foreground">—</span>;
+  const d = timestampDate(ts);
+  const whole = formatTime(d, zone);
+  return (
+    <time dateTime={d.toISOString()} title={whole}>
+      {whole.slice(withDate ? 0 : 11, 23)}
+    </time>
+  );
+}
+
 // inputValue is d as a datetime-local input shows it in zone, to the second.
 export function inputValue(d: Date, zone: Zone): string {
   if (zone === "utc") return d.toISOString().slice(0, 19);

@@ -91,9 +91,9 @@ test("a new job starts from the browser's selection, confirmed before StartExpor
 
 const recordsURL =
   "/records?equipment=T-1&capture=0192f1a0-0000-7000-8000-00000000000c&from=2026-10-31T08%3A00%3A00.000Z&to=2026-10-31T09%3A00%3A00.000Z" +
-  "&messages=%5B%22S6F11%22%2C%22S2F*%22%5D&dir=to_host&kinds=%5B%22data%22%5D&events=true&seqFrom=%2210%22";
+  "&messages=%5B%22S6F11%22%2C%22S2F*%22%5D&dir=to_host&kinds=%5B%22data%22%5D&events=true&seqFrom=%2210%22&sb=00000007";
 
-test("a new job from the records takes their predicates, kind filtered, and says their seq range is not applied", async () => {
+test("a new job from the records takes their predicates, kind filtered, and says their seq range and system bytes are not applied", async () => {
   const started: StartExportRequest[] = [];
   const { router } = renderApp(
     recordsURL,
@@ -111,6 +111,7 @@ test("a new job from the records takes their predicates, kind filtered, and says
   expect(await screen.findByRole("radio", { name: /Filtered/ })).toBeChecked();
   expect(screen.getByText("messages S6F11, S2F* · to_host · kinds data · with transport events")).toBeInTheDocument();
   expect(screen.getByText(/seq range is not applied/)).toBeInTheDocument();
+  expect(screen.getByText(/system bytes are not applied/)).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "Start export" }));
   await waitFor(() => { expect(router.state.location.pathname).toBe(`/exports/${jobID}`); });
   expect(started).toHaveLength(1);

@@ -115,6 +115,8 @@ export interface RecordsSearch extends SelectorSearch {
   events?: boolean;
   seqFrom?: string;
   seqTo?: string;
+  // sb is the system bytes, eight lowercase hex digits, of the records asked for (T-81).
+  sb?: string;
 }
 
 // predicatesOf is s's QueryRecords record predicates, as the records page asks them and a filtered export takes them (T-77); a seq range is not one.
@@ -140,6 +142,8 @@ export function validateRecords(search: Record<string, unknown>): RecordsSearch 
   const ks = list(search.kinds).filter((k): k is (typeof kinds)[number] => kinds.some((x) => x === k));
   if (ks.length > 0) out.kinds = [...new Set(ks)];
   if (search.events === true || search.events === "true") out.events = true;
+  const sb = scalar(search.sb)?.toLowerCase();
+  if (sb !== undefined && /^[0-9a-f]{8}$/.test(sb)) out.sb = sb;
   if (out.capture !== undefined) {
     const from = seq(search.seqFrom);
     const to = seq(search.seqTo);
@@ -162,3 +166,6 @@ export function kindsSearch(ks: Kind[]): Pick<RecordsSearch, "kinds" | "events">
   if (plainKinds.every((k) => read.includes(k))) return { kinds: undefined, events: read.includes("transport-event") || undefined };
   return { kinds: read, events: undefined };
 }
+
+// hexBytes is hex's bytes; hex is an even count of hex digits.
+export const hexBytes = (hex: string) => Uint8Array.from(hex.match(/../g) ?? [], (b) => parseInt(b, 16));

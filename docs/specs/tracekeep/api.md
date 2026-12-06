@@ -600,20 +600,28 @@ The header's links to the browser and the records keep the page's equipment, ser
   A series' row selects that series alone, and selects none when it is the selection already; an equipment with one series selects it by itself.
   **View records** opens the selection's records in the window shown, beside the export of the selection.
   A capture opens its records in the window, and an hour its records in that hour.
-- **Records** (`/records`): the equipment and window control, the selector's series and capture, and `QueryRecords`' predicates (messages, direction, kinds, a capture's seq range) as a filter bar.
+- **Records** (`/records`): the equipment and window control, the selector's series and capture, and `QueryRecords`' predicates (messages, direction, kinds, a capture's seq range, system bytes) as a filter bar.
   The kinds are one group showing the kinds the records hold, as §10.1 reads `kinds` and `include_transport_events`:
   data, control and annotation when none is named, and transport events added to them or alone.
   The devices and sources are picked from the applied equipment's series in the applied window (`ListDevices`), with any the URL names that none has;
-  another equipment, typed or recent, leaves the series, the capture and the seq range of the one it replaces.
-  The capture and the seq range sit under **Advanced**, open and naming them when either is set.
+  another equipment, typed or recent, leaves the series, the capture, the seq range and the system bytes of the one it replaces.
+  The capture, the seq range and the system bytes, eight hex digits, sit under **Advanced**, open and naming them when any is set.
   Each search applied reads from its own moment, so a preset's window ends when it is applied, and a search applied again unchanged reads anew.
-  The stream's items fill a virtualized list as they arrive:
-  a record's row holds its time, seq, direction, kind, `SxFy` and W-bit, system bytes and the conflict, excluded and unobserved flags,
+  The stream's items fill a virtualized list under a column header as they arrive:
+  a record's row holds its time of day in the chosen zone, its date where the date changes, seq, direction as an arrow (equipment to host or host to equipment),
+  `SxFy` and W-bit or the kind of a record without one, system bytes, the start of its SML and the conflict, excluded and unobserved flags,
   and a marker's row spans the list: a capture's start with its completeness summed up, withheld, incomplete with its reason and hour, the unknown tail.
   The sum claims no more than the start knows: what is missing, the unknown tail, a completeness cut to fit and a log capture's lack of a coverage claim,
   and otherwise that no gap is known.
   Selecting a record shows its header, its SML as the server rendered it (with `sml_truncated` and `sml_error` said), a conflict's holders,
-  and its transaction by `FindTransaction`: the outcome, each record with its roles, the gaps, the conflicts and the unreadable packs.
+  and its transaction by `FindTransaction`: the outcome, each record with its roles, the gaps, the conflicts and the unreadable packs,
+  a record the list holds selected from it.
+  A reply selects its primary when the list holds it, the nearest before it of its capture, epoch, session, system bytes and stream with the function before the reply's;
+  else it links to the records of its system bytes in its capture and the window (`system_bytes`, §10.1), which the URL keeps as `sb`.
+  A record's context links to the 50 seqs either side of it in its capture and the window, and to a minute either side of it in the series, neither with the predicates.
+  While a row is selected, ↑ and ↓ select the row before or after it and Esc closes the panel, which a close button also does; a field keeps its keys.
+  A quick find selects, in turn, the loaded records whose SML, system bytes or seq hold its text, and says it searches the loaded records only.
+  A stream that reads offers to stop: stopped, it keeps the items that came and offers to continue as an interrupted one does, without an error.
   The end says how many records came and whether the answer is incomplete; a limit's cursor offers the next page, whose items join the same list.
   A stream that fails before its end keeps the items that came, marked interrupted with the error's code,
   and offers to continue from the cursor of the last batch received, into the same list;
@@ -626,7 +634,7 @@ The header's links to the browser and the records keep the page's equipment, ser
   an answer in state `expired` says the bundle can no longer be downloaded.
   A new job starts from the browser's or the records' selector and window, confirmed on `/exports/new` before `StartExport`:
   kind `canonical`, or, from the records with predicates, kind `filtered` by them, preselected, or `canonical` without them (T-79);
-  the page says a filtered bundle is JSONL and not canonical, that tracepack's filter differs from the records list, and that a seq range is not applied.
+  the page says a filtered bundle is JSONL and not canonical, that tracepack's filter differs from the records list, and that a seq range or system bytes are not applied.
   The list and a job's page show the job's kind.
 The restore and admin pages come later (T-48).
 
