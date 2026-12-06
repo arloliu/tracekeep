@@ -608,3 +608,81 @@ func TestScanOrderingThroughRun(t *testing.T) {
 		}
 	})
 }
+
+// wireFrame is an HSMS data frame of session 1, stream 1 and function f, its System Bytes sb, with the W-bit when w.
+func wireFrame(seq uint64, ts int64, dir tracepack.Dir, f byte, w bool, sb byte) tracepack.Record {
+	s := byte(1)
+	if w {
+		s |= 0x80
+	}
+	r := tracepack.Record{
+		Seq: seq, TSUTCNs: ts, Kind: tracepack.KindData, Dir: dir, Fidelity: tracepack.FidelityWireExact,
+		Payload: []byte{0, 0, 0, 10, 0, 1, s, f, 0, 0, 0, 0, 0, sb},
+	}
+	r.SetCapturedFieldValidity()
+
+	return r
+}
+
+// A pack written and registered as ingest would is read back and classified:
+// a primary marked after its own reply is reply-first, a marked primary after another exchange is another cause.
+func TestScanOrderingReadsAPack(t *testing.T) {
+	t.Parallel()
+	catalogtest.Engines(t, func(t *testing.T, c *catalog.Catalog) {
+		ctx := t.Context()
+		id := catalogtest.SeedFleet(t, c, 1, 1, 0)[0]
+		at := catalogtest.FleetOrigin
+		h2e, e2h := tracepack.DirHostToEquipment, tracepack.DirEquipmentToHost
+		recs := []tracepack.Record{
+			wireFrame(0, at+200, e2h, 2, false, 7), // S1F2 read before its S1F1's write returned
+			wireFrame(1, at+100, h2e, 1, true, 7),
+			wireFrame(2, at+300, e2h, 2, false, 8),
+			wireFrame(3, at+250, h2e, 1, true, 9), // marked, but the reply before it is another exchange's
+			wireFrame(4, at+400, e2h, 2, false, 9),
+		}
+		recs[1].Quality, recs[3].Quality = tracepack.QualityOrderingUncertain, tracepack.QualityOrderingUncertain
+		origin, mono, tolerance, interval, name := at, int64(0), uint64(time.Second), uint64(5*time.Minute), "eqp"
+		hour := at / int64(time.Hour)
+		m := &tracepack.PackMeta{
+			EquipmentID: catalogtest.FleetEquipment(0), Transport: tracepack.TransportHSMSSS, CaptureMethod: tracepack.CaptureMethodRawStream,
+			Vantage: tracepack.VantageHost, Recorder: "test", Writer: "test", TimeSource: tracepack.TimeSourceCaptureClock,
+			CaptureOriginUTCNs: &origin, CaptureOriginMonoNs: &mono, ClockStepToleranceNs: &tolerance,
+			LifecycleCoverage: tracepack.LifecycleCoverageSubscribed, QualityEvaluated: true,
+			RecorderInstanceID: tracepack.UUID{9}, RecorderInstanceName: &name,
+			PackRole: tracepack.PackRoleSegment, PeriodStart: hour * int64(time.Hour), PeriodEnd: (hour + 1) * int64(time.Hour),
+			FlushIntervalNs: &interval, ScopeGeneration: new(uint64),
+		}
+		pack := tracepack.UUID{0xb1}
+		var buf bytes.Buffer
+		tw, err := tracepack.NewWriter(&buf, tracepack.WriterOptions{Meta: m, Facts: tracepack.PackFacts{DurableRecorder: true}, PackID: pack, CaptureID: id})
+		if err != nil {
+			t.Fatal(err)
+		}
+		for i := range recs {
+			if err := tw.Append(&recs[i]); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if _, err := tw.Close(); err != nil {
+			t.Fatal(err)
+		}
+		st := store.NewMem()
+		p := &catalog.Pack{
+			ID: pack, Capture: id, EquipmentID: m.EquipmentID, Hour: hour, Role: catalog.RoleSegment, Key: "staging/" + pack.String(),
+			Size: int64(buf.Len()), FormatMinor: 1, Ranges: []catalog.Range{{SeqFrom: 0, SeqTo: 4, TSFrom: at + 100, TSTo: at + 400}},
+		}
+		if err := st.Put(ctx, p.Key, bytes.NewReader(buf.Bytes()), p.Size); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := c.RegisterPack(ctx, p, catalog.Registration{Evidence: &catalog.Evidence{}}); err != nil {
+			t.Fatal(err)
+		}
+		a := &admin.Admin{Catalog: c, Actor: "scan-op", Records: &records.Reader{Catalog: c, Store: st, MaxReaders: 16}}
+		from := time.Unix(0, at).UTC()
+		scan, err := a.ScanOrdering(ctx, "", from, from.Add(time.Hour))
+		want := admin.OrderingRow{EquipmentID: m.EquipmentID, Hour: from, Primaries: 2, Marked: 2, ReplyFirst: 1, Other: 1}
+		if err != nil || scan.Captures != 1 || len(scan.Incomplete) != 0 || len(scan.Rows) != 1 || scan.Rows[0] != want {
+			t.Errorf("scan = %+v, %v; want one row %+v", scan, err, want)
+		}
+	})
+}
