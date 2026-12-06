@@ -15,6 +15,7 @@ import {
 } from "@/gen/tracekeep/v1/machine_pb";
 import { summary } from "@/records";
 import { validateRecords } from "@/selector";
+import { inputValue } from "@/time";
 import { json, renderApp, stubFetch } from "@/test/render";
 
 type Batch = MessageInitShape<typeof QueryRecordsResponseSchema>;
@@ -434,6 +435,41 @@ test("a URL's kinds and transport events show as the kinds they read", async () 
   expect(within(group).getByRole("checkbox", { name: "data" })).toBeChecked();
   expect(within(group).getByRole("checkbox", { name: "control" })).not.toBeChecked();
   expect(within(group).getByRole("checkbox", { name: "transport events" })).toBeChecked();
+});
+
+test("a preset chosen again reads anew, and a corrected problem is cleared", async () => {
+  const asked: QueryRecordsRequest[] = [];
+  renderApp("/records?equipment=T-1&last=6h", stream(asked, function* () {
+    yield { items: [], cursor: "", end: { records: 0n } };
+  }));
+  await screen.findByText(/^0 records in the list/);
+  await userEvent.click(screen.getByRole("button", { name: "6 h" }));
+  await waitFor(() => { expect(asked).toHaveLength(2); });
+  expect(Number(asked[1]?.selector?.to?.seconds ?? 0n)).toBeGreaterThanOrEqual(Number(asked[0]?.selector?.to?.seconds ?? 0n));
+
+  const box = (name: string) => within(screen.getByRole("group", { name: "Kinds" })).getByRole("checkbox", { name });
+  for (const k of ["data", "control", "annotation"]) await userEvent.click(box(k));
+  await userEvent.click(screen.getByRole("button", { name: "Apply" }));
+  expect(screen.getByRole("alert")).toHaveTextContent("Choose a kind.");
+  await userEvent.click(box("data"));
+  await userEvent.click(box("control"));
+  await userEvent.click(box("annotation"));
+  await userEvent.click(screen.getByRole("button", { name: "Apply" }));
+  await waitFor(() => { expect(asked).toHaveLength(3); });
+  expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+});
+
+test("switching the zone keeps the filter bar's edits not yet applied", async () => {
+  renderApp(`/records?equipment=T-1&${window}`, stream([], function* () {
+    yield { items: [], cursor: "", end: { records: 0n } };
+  }));
+  await screen.findByText(/^0 records in the list/);
+  await userEvent.type(screen.getByLabelText("Messages"), "S1F1");
+  await userEvent.clear(screen.getByLabelText("From"));
+  await userEvent.type(screen.getByLabelText("From"), "2026-10-31T08:20:30");
+  await userEvent.click(screen.getByRole("button", { name: /^Local/ }));
+  expect(screen.getByLabelText("Messages")).toHaveValue("S1F1");
+  expect(screen.getByLabelText("From")).toHaveValue(inputValue(new Date("2026-10-31T08:20:30Z"), "local"));
 });
 
 describe("a capture's summary", () => {

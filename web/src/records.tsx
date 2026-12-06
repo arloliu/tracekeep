@@ -14,7 +14,7 @@ import { ErrorNote } from "@/errors";
 import { ExportLink } from "@/exports";
 import type { CaptureStart, HSMSHeader, Incomplete, Record as TkRecord, UnknownTail } from "@/gen/tracekeep/v1/machine_pb";
 import { cn } from "@/lib/utils";
-import { directions, kindsRead, kindsSearch, predicatesOf, rememberEquipment, selectorOf, windowOf, type Kind, type RecordsSearch, type Window } from "@/selector";
+import { directions, kindsRead, kindsSearch, predicatesOf, rememberEquipment, selectorOf, validateRecords, windowOf, type Kind, type RecordsSearch, type Window } from "@/selector";
 import { useRecordStream, type RecordsRequest, type Row, type Stream } from "@/stream";
 import { Time } from "@/time";
 import { draftOf, readDraft, RecentEquipment, WindowFields, type Draft } from "@/window";
@@ -23,18 +23,20 @@ import { draftOf, readDraft, RecentEquipment, WindowFields, type Draft } from "@
 // and the selected item's panel.
 export function Records() {
   const search = useSearch({ from: "/records" });
-  // Each search reads from its own moment: a cursor continues only the selector that issued it.
-  return <RecordsOf key={JSON.stringify(search)} search={search} />;
+  // Each search applied reads from its own moment: a cursor continues only the selector that issued it,
+  // and the search applied again unchanged, a preset chosen again, reads anew.
+  const [applied, setApplied] = useState(0);
+  return <RecordsOf key={`${JSON.stringify(search)}|${String(applied)}`} search={search} onReapply={() => { setApplied((n) => n + 1); }} />;
 }
 
-function RecordsOf({ search }: { search: RecordsSearch }) {
+function RecordsOf({ search, onReapply }: { search: RecordsSearch; onReapply: () => void }) {
   // A preset's window ends when the page reads the search, and holds while the search does.
   const [now] = useState(() => Date.now());
   const w = useMemo(() => windowOf(search, now), [search, now]);
   const req = useMemo(() => (search.equipment === undefined ? undefined : requestOf(search, w)), [search, w]);
   return (
     <div className="space-y-4">
-      <FilterBar search={search} w={w} />
+      <FilterBar search={search} w={w} onReapply={onReapply} />
       {req === undefined ? (
         <p className="text-muted-foreground">Choose equipment to read its records.</p>
       ) : (
@@ -66,7 +68,7 @@ const split = (v: string) =>
 // kindLabels name the kinds as the filter bar shows them, transport events last.
 const kindLabels: [Kind, string][] = [["data", "data"], ["control", "control"], ["annotation", "annotation"], ["transport-event", "transport events"]];
 
-function FilterBar({ search, w }: { search: RecordsSearch; w: Window }) {
+function FilterBar({ search, w, onReapply }: { search: RecordsSearch; w: Window; onReapply: () => void }) {
   const navigate = useNavigate({ from: "/records" });
   const [draft, setDraft] = useState(() => draftOf(search, w));
   const [f, setF] = useState({
@@ -99,22 +101,24 @@ function FilterBar({ search, w }: { search: RecordsSearch; w: Window }) {
       setProblem(problems.join(" "));
       return;
     }
+    setProblem("");
     rememberEquipment(read.equipment);
     const messages = split(g.messages).map((m) => m.toUpperCase());
-    void navigate({
-      search: {
-        equipment: read.equipment,
-        devices: g.devices.length > 0 ? g.devices : undefined,
-        sources: g.sources.length > 0 ? g.sources : undefined,
-        capture: g.capture.trim() || undefined,
-        ...read.window,
-        messages: messages.length > 0 ? messages : undefined,
-        dir: g.dir === "" ? undefined : (g.dir as RecordsSearch["dir"]),
-        ...kindsSearch(g.kinds),
-        seqFrom: g.seqFrom || undefined,
-        seqTo: g.seqTo || undefined,
-      },
-    });
+    const next: RecordsSearch = {
+      equipment: read.equipment,
+      devices: g.devices.length > 0 ? g.devices : undefined,
+      sources: g.sources.length > 0 ? g.sources : undefined,
+      capture: g.capture.trim() || undefined,
+      ...read.window,
+      messages: messages.length > 0 ? messages : undefined,
+      dir: g.dir === "" ? undefined : (g.dir as RecordsSearch["dir"]),
+      ...kindsSearch(g.kinds),
+      seqFrom: g.seqFrom || undefined,
+      seqTo: g.seqTo || undefined,
+    };
+    // The router keeps an unchanged search as it is, so the page is told to read it again.
+    if (JSON.stringify(validateRecords(next as Record<string, unknown>)) === JSON.stringify(search)) onReapply();
+    else void navigate({ search: next });
   };
   const submit = (e: SyntheticEvent) => {
     e.preventDefault();
