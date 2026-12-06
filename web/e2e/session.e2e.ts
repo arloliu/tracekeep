@@ -157,7 +157,8 @@ test("a person browses equipment, reads its records and a transaction, and expor
   expect(shows(await panel.innerText()), "the masked record's page shows the process program").toBe(false);
 
   await page.getByRole("link", { name: "Export this selection…" }).click();
-  await page.getByRole("button", { name: "Export whole-hour packs" }).click();
+  // The upgrade runs these tests on the baseline's pages too, whose button had the older name.
+  await page.getByRole("button", { name: /^(Export whole-hour packs|Start export)$/ }).click();
   const download = page.getByRole("button", { name: "Download" });
   await expect(download).toBeVisible({ timeout: 120_000 });
   const [bundle] = await Promise.all([page.waitForEvent("download"), download.click()]);
@@ -225,7 +226,8 @@ test("a person no group maps is signed in and admitted to nothing", async ({ pag
   await page.getByRole("textbox", { name: /email/i }).fill(process.env.TRACEKEEP_UNMAPPED_EMAIL ?? "nobody@example.test");
   await page.getByRole("textbox", { name: /password/i }).fill(process.env.TRACEKEEP_UNMAPPED_PASSWORD ?? "password");
   await page.getByRole("button", { name: "Login" }).click();
-  await expect(page.getByText("This page needs the viewer role. Ask an administrator to grant it.")).toBeVisible();
+  // The upgrade runs these tests on the baseline's pages too, whose note had the older words.
+  await expect(page.getByText(/^(This page needs the viewer role\. Ask an administrator to grant it\.|Your roles do not admit this page; it needs viewer\.)$/)).toBeVisible();
   // The server refuses it too, not only the page: the session cookie and this origin's Origin on a call of the machine API.
   const res = await page.evaluate(async (equipmentId) => {
     const r = await fetch("/tracekeep.v1.MachineService/ListDevices", {
