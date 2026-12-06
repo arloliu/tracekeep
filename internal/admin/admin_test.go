@@ -634,12 +634,13 @@ func TestScanOrderingReadsAPack(t *testing.T) {
 		at := catalogtest.FleetOrigin
 		h2e, e2h := tracepack.DirHostToEquipment, tracepack.DirEquipmentToHost
 		recs := []tracepack.Record{
-			wireFrame(0, at+200, e2h, 2, false, 7), // S1F2 read before its S1F1's write returned
+			wireFrame(0, at+50, e2h, 2, false, 7), // S1F2 read before its S1F1's write returned, by the monotonic clock; the wall clock stepped
 			wireFrame(1, at+100, h2e, 1, true, 7),
 			wireFrame(2, at+300, e2h, 2, false, 8),
 			wireFrame(3, at+250, h2e, 1, true, 9), // marked, but the reply before it is another exchange's
 			wireFrame(4, at+400, e2h, 2, false, 9),
 		}
+		recs[0].MonoNs, recs[0].MonoPresent, recs[1].MonoNs, recs[1].MonoPresent = 150, true, 100, true
 		recs[1].Quality, recs[3].Quality = tracepack.QualityOrderingUncertain, tracepack.QualityOrderingUncertain
 		origin, mono, tolerance, interval, name := at, int64(0), uint64(time.Second), uint64(5*time.Minute), "eqp"
 		hour := at / int64(time.Hour)
@@ -669,7 +670,7 @@ func TestScanOrderingReadsAPack(t *testing.T) {
 		st := store.NewMem()
 		p := &catalog.Pack{
 			ID: pack, Capture: id, EquipmentID: m.EquipmentID, Hour: hour, Role: catalog.RoleSegment, Key: "staging/" + pack.String(),
-			Size: int64(buf.Len()), FormatMinor: 1, Ranges: []catalog.Range{{SeqFrom: 0, SeqTo: 4, TSFrom: at + 100, TSTo: at + 400}},
+			Size: int64(buf.Len()), FormatMinor: 1, Ranges: []catalog.Range{{SeqFrom: 0, SeqTo: 4, TSFrom: at + 50, TSTo: at + 400}},
 		}
 		if err := st.Put(ctx, p.Key, bytes.NewReader(buf.Bytes()), p.Size); err != nil {
 			t.Fatal(err)
