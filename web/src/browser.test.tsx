@@ -9,6 +9,7 @@ import { thinningText } from "@/browser";
 import { MachineService, type DeviceSchema, type ListCapturesRequest, type ListDevicesRequest, type ListPacksRequest } from "@/gen/tracekeep/v1/machine_pb";
 import { recentEquipment, validateSelector, windowOf } from "@/selector";
 import { renderApp, stubFetch } from "@/test/render";
+import { inputValue } from "@/time";
 
 const capID = "0192f1a0-0000-7000-8000-000000000001";
 const hour0 = new Date("2026-10-31T08:00:00Z");
@@ -217,6 +218,42 @@ test("a custom window is read in the chosen zone, and from must come before to",
   await screen.findByRole("checkbox", { name: "Device eq-a" });
   expect(router.state.location.search).toEqual({ equipment: "T-1", from: "2026-10-31T09:00:00.000Z", to: "2026-10-31T10:30:00.000Z" });
   expect(asked.devices[0]?.selector?.from?.seconds).toBe(BigInt(Date.parse("2026-10-31T09:00:00Z") / 1000));
+});
+
+test("a preset applies when chosen, and from and to show its window", async () => {
+  const asked = fresh();
+  const { router } = renderApp("/?equipment=T-1&last=1h", machine(asked));
+  await screen.findByRole("checkbox", { name: "Device eq-a" });
+  await userEvent.click(screen.getByRole("button", { name: "24 h" }));
+  await waitFor(() => { expect(router.state.location.search).toEqual({ equipment: "T-1", last: "24h" }); });
+  const shown = (s: bigint | undefined) => new Date(Number(s ?? 0n) * 1000).toISOString().slice(0, 19);
+  // A render between the new window and the new preset may ask first; the last request is the window shown.
+  await waitFor(() => {
+    const sel = asked.devices.at(-1)?.selector;
+    expect(sel?.from?.seconds).toBe((sel?.to?.seconds ?? 0n) - 24n * 3600n);
+    expect(screen.getByLabelText("From")).toHaveValue(shown(sel?.from?.seconds));
+    expect(screen.getByLabelText("To")).toHaveValue(shown(sel?.to?.seconds));
+  });
+  expect(screen.getByRole("button", { name: "24 h" })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("a recent equipment opens in the chosen window", async () => {
+  localStorage.setItem("tracekeep.equipment", '["T-9"]');
+  const { router } = renderApp("/?equipment=T-1&from=2026-10-31T08%3A00%3A00.250Z&to=2026-10-31T09%3A15%3A47.800Z", machine(fresh()));
+  await userEvent.click(await screen.findByRole("button", { name: "T-9" }));
+  await waitFor(() => { expect(router.state.location.search.equipment).toBe("T-9"); });
+  expect(router.state.location.search).toEqual({ equipment: "T-9", from: "2026-10-31T08:00:00.250Z", to: "2026-10-31T09:15:47.800Z" });
+});
+
+test("switching the zone keeps an edit not yet opened, shown in the new zone", async () => {
+  renderApp("/", machine(fresh()));
+  const from = await screen.findByLabelText("From");
+  await userEvent.clear(from);
+  await userEvent.type(from, "2026-10-31T09:00:05");
+  await userEvent.click(screen.getByRole("button", { name: /^Local/ }));
+  expect(screen.getByLabelText("From")).toHaveValue(inputValue(new Date("2026-10-31T09:00:05Z"), "local"));
+  await userEvent.click(screen.getByRole("button", { name: "UTC" }));
+  expect(screen.getByLabelText("From")).toHaveValue("2026-10-31T09:00:05");
 });
 
 test("an operation the roles do not admit says so where its result would be", async () => {

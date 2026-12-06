@@ -1,4 +1,4 @@
-import type { MessageInitShape } from "@bufbuild/protobuf";
+import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError, type ConnectRouter, type HandlerContext, type ServiceImpl } from "@connectrpc/connect";
 import { screen, waitFor, within } from "@testing-library/react";
@@ -6,12 +6,14 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, test } from "vitest";
 
 import {
+  CaptureStartSchema,
   MachineService,
   type FindTransactionRequest,
   type QueryRecordsRequest,
   type QueryRecordsResponseSchema,
   type RecordItemSchema,
 } from "@/gen/tracekeep/v1/machine_pb";
+import { summary } from "@/records";
 import { validateRecords } from "@/selector";
 import { json, renderApp, stubFetch } from "@/test/render";
 
@@ -277,7 +279,7 @@ test("a preset's window is fixed when the page opens, so the stream starts once"
   );
   expect(await screen.findByText(/^1 record in the list/)).toBeInTheDocument();
   // The page renders again; a new request would reset the list in that render, before any request.
-  await userEvent.click(screen.getByRole("button", { name: "Time zone" }));
+  await userEvent.click(screen.getByRole("button", { name: /^Local/ }));
   expect(screen.getByText(/^1 record in the list/)).toBeInTheDocument();
   expect(asked).toHaveLength(1);
   const sel = asked[0]?.selector;
@@ -349,6 +351,100 @@ test("the filter bar keeps the selection's devices and sources byte for byte, re
   await userEvent.click(screen.getByRole("button", { name: "Apply" }));
   await waitFor(() => { expect(router.state.location.search.sources).toBeUndefined(); });
   expect(router.state.location.search.devices).toEqual([" eqp "]);
+});
+
+test("a window kept to the millisecond survives a filter's Apply", async () => {
+  const asked: QueryRecordsRequest[] = [];
+  const exact = "from=2026-10-31T08%3A00%3A00.250Z&to=2026-10-31T09%3A15%3A47.800Z";
+  const { router } = renderApp(`/records?equipment=T-1&${exact}`, stream(asked, function* () {
+    yield { items: [], cursor: "", end: { records: 0n } };
+  }));
+  await screen.findByText(/^0 records in the list/);
+  expect(screen.getByLabelText("To")).toHaveValue("2026-10-31T09:15:47");
+  await userEvent.type(screen.getByLabelText("Messages"), "S6F11");
+  await userEvent.click(screen.getByRole("button", { name: "Apply" }));
+  await waitFor(() => { expect(router.state.location.search.messages).toEqual(["S6F11"]); });
+  expect(router.state.location.search).toMatchObject({ from: "2026-10-31T08:00:00.250Z", to: "2026-10-31T09:15:47.800Z" });
+  await waitFor(() => { expect(asked).toHaveLength(2); });
+  expect(asked[1]?.selector?.to).toMatchObject({ seconds: BigInt(Date.parse("2026-10-31T09:15:47Z") / 1000), nanos: 800_000_000 });
+
+  // An edited bound is read to the second; the other keeps its milliseconds.
+  await userEvent.clear(screen.getByLabelText("From"));
+  await userEvent.type(screen.getByLabelText("From"), "2026-10-31T08:30:15");
+  await userEvent.click(screen.getByRole("button", { name: "Apply" }));
+  await waitFor(() => { expect(router.state.location.search.from).toBe("2026-10-31T08:30:15.000Z"); });
+  expect(router.state.location.search.to).toBe("2026-10-31T09:15:47.800Z");
+});
+
+test("the records page offers the presets and the recent equipment, each applied when chosen", async () => {
+  localStorage.setItem("tracekeep.equipment", '["T-9"]');
+  const asked: QueryRecordsRequest[] = [];
+  const { router } = renderApp(`/records?equipment=T-1&devices=%5B%22eq-a%22%5D&messages=%5B%22S6F11%22%5D&${window}`, stream(asked, function* () {
+    yield { items: [], cursor: "", end: { records: 0n } };
+  }));
+  await screen.findByText(/^0 records in the list/);
+  await userEvent.click(screen.getByRole("button", { name: "6 h" }));
+  await waitFor(() => { expect(router.state.location.search.last).toBe("6h"); });
+  expect(router.state.location.search).toEqual({ equipment: "T-1", devices: ["eq-a"], messages: ["S6F11"], last: "6h" });
+  await waitFor(() => { expect(asked).toHaveLength(2); });
+  const sel = asked[1]?.selector;
+  expect(Number((sel?.to?.seconds ?? 0n) - (sel?.from?.seconds ?? 0n))).toBe(6 * 3600);
+
+  // Another equipment keeps the window and the predicates, not the series of the one it leaves.
+  await userEvent.click(screen.getByRole("button", { name: "T-9" }));
+  await waitFor(() => { expect(router.state.location.search.equipment).toBe("T-9"); });
+  expect(router.state.location.search).toEqual({ equipment: "T-9", messages: ["S6F11"], last: "6h" });
+  expect(JSON.parse(localStorage.getItem("tracekeep.equipment") ?? "[]")).toEqual(["T-9", "T-1"]);
+});
+
+test("the kinds show what the records hold, transport events added or alone", async () => {
+  const asked: QueryRecordsRequest[] = [];
+  const { router } = renderApp(`/records?equipment=T-1&${window}`, stream(asked, function* () {
+    yield { items: [], cursor: "", end: { records: 0n } };
+  }));
+  await screen.findByText(/^0 records in the list/);
+  // Each Apply opens a new filter bar, so the group is found again.
+  const box = (name: string) => within(screen.getByRole("group", { name: "Kinds" })).getByRole("checkbox", { name });
+  expect(box("data")).toBeChecked();
+  expect(box("control")).toBeChecked();
+  expect(box("annotation")).toBeChecked();
+  expect(box("transport events")).not.toBeChecked();
+
+  await userEvent.click(box("transport events"));
+  await userEvent.click(screen.getByRole("button", { name: "Apply" }));
+  await waitFor(() => { expect(router.state.location.search.events).toBe(true); });
+  expect(router.state.location.search.kinds).toBeUndefined();
+
+  for (const k of ["data", "control", "annotation"]) await userEvent.click(box(k));
+  await userEvent.click(screen.getByRole("button", { name: "Apply" }));
+  await waitFor(() => { expect(router.state.location.search.kinds).toEqual(["transport-event"]); });
+  expect(router.state.location.search.events).toBeUndefined();
+  await waitFor(() => { expect(asked.at(-1)).toMatchObject({ kinds: ["transport-event"], includeTransportEvents: false }); });
+
+  await userEvent.click(box("transport events"));
+  await userEvent.click(screen.getByRole("button", { name: "Apply" }));
+  expect(screen.getByRole("alert")).toHaveTextContent("Choose a kind.");
+});
+
+test("a URL's kinds and transport events show as the kinds they read", async () => {
+  renderApp(`/records?equipment=T-1&${window}&kinds=%5B%22data%22%5D&events=true`, stream([], function* () {
+    yield { items: [], cursor: "", end: { records: 0n } };
+  }));
+  const group = await screen.findByRole("group", { name: "Kinds" });
+  expect(within(group).getByRole("checkbox", { name: "data" })).toBeChecked();
+  expect(within(group).getByRole("checkbox", { name: "control" })).not.toBeChecked();
+  expect(within(group).getByRole("checkbox", { name: "transport events" })).toBeChecked();
+});
+
+describe("a capture's summary", () => {
+  const begin = (value: object) => create(CaptureStartSchema, value);
+  test("claims no more than its completeness knows", () => {
+    expect(summary(begin({ capture: { captureMethod: "raw-stream" }, completeness: { frontier: 9n } }))).toBe("no known gap");
+    expect(summary(begin({ completeness: { gaps: [{ seqFrom: 1n, seqTo: 2n }], unknownTailFrom: 41n } }))).toBe("gaps 1 · unknown tail from seq 41");
+    expect(summary(begin({ completeness: {}, completenessTruncated: true }))).toBe("completeness cut to fit");
+    expect(summary(begin({ capture: { captureMethod: "log" }, completeness: {} }))).toBe("reconstructed from a log, no coverage claimed");
+    expect(summary(begin({}))).toBe("no completeness");
+  });
 });
 
 describe("the records' search", () => {

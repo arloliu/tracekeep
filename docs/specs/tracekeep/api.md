@@ -580,16 +580,27 @@ an export's bundle is the one download they offer.
 
 **Pages.**
 Every page keeps its state in its URL's search parameters, so a link names what it shows,
-and shows times in the browser's zone with their offset, or in UTC by a switch the browser remembers; it sends them as timestamps.
-- **Browser** (`/`): an equipment ID, typed (the equipment IDs recently opened are remembered by the browser under `tracekeep.equipment`; no operation lists them), and a window, by preset (last hour, 6 h, 24 h, 7 days) or from and to.
+and shows times in the browser's zone with their offset, or in UTC, by a switch naming both, the local one with its offset, which the browser remembers;
+it sends them as timestamps.
+The browser's and the records' forms share one equipment and window control (T-81):
+a preset applies as it is chosen, and from and to show its window;
+from and to keep a window to the millisecond until the user edits one, which is read to the second;
+the zone's switch converts what a form holds in place, applied or not;
+and an equipment recently opened opens in the window chosen.
+- **Browser** (`/`): an equipment ID, typed (the equipment IDs recently opened are remembered by the browser under `tracekeep.equipment`, on either page; no operation lists them), and a window, by preset (last hour, 6 h, 24 h, 7 days) or from and to.
   `ListDevices` lists the equipment's series, one row per (device, source), with their open captures, overlap, last record and gap;
   devices and sources are filtered independently, as the selector's lists are, in the URL's `equipment`, `devices` and `sources` parameters, and selecting them lists their captures (`ListCaptures`: state, origin, last record, overlap, thinning, unregistered intervals)
   and each capture's completeness hour by hour (`ListPacks`: retained, evicted, deferred, gaps, declared losses, crash gaps, conflicts, the unknown tail, hours with no data).
   A capture opens its records in the window, and an hour its records in that hour.
-- **Records** (`/records`): the selector, the window and `QueryRecords`' predicates (messages, direction, kinds, transport events, a capture's seq range) as a filter bar.
+- **Records** (`/records`): the equipment and window control, the selector's series and capture, and `QueryRecords`' predicates (messages, direction, kinds, a capture's seq range) as a filter bar.
+  The kinds are one group showing the kinds the records hold, as §10.1 reads `kinds` and `include_transport_events`:
+  data, control and annotation when none is named, and transport events added to them or alone.
+  Each search applied reads from its own moment, so a preset's window ends when it is applied.
   The stream's items fill a virtualized list as they arrive:
   a record's row holds its time, seq, direction, kind, `SxFy` and W-bit, system bytes and the conflict, excluded and unobserved flags,
   and a marker's row spans the list: a capture's start with its completeness summed up, withheld, incomplete with its reason and hour, the unknown tail.
+  The sum claims no more than the start knows: what is missing, the unknown tail, a completeness cut to fit and a log capture's lack of a coverage claim,
+  and otherwise that no gap is known.
   Selecting a record shows its header, its SML as the server rendered it (with `sml_truncated` and `sml_error` said), a conflict's holders,
   and its transaction by `FindTransaction`: the outcome, each record with its roles, the gaps, the conflicts and the unreadable packs.
   The end says how many records came and whether the answer is incomplete; a limit's cursor offers the next page, whose items join the same list.

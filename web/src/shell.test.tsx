@@ -1,5 +1,5 @@
 import { Code, ConnectError } from "@connectrpc/connect";
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 
@@ -66,8 +66,10 @@ test("a session reaching its expiry returns to the sign-in page", async () => {
 test("the zone switch shows UTC and is remembered", async () => {
   stubFetch();
   renderApp("/");
-  await userEvent.click(await screen.findByRole("button", { name: "Time zone" }));
-  expect(screen.getByRole("button", { name: "Time zone" })).toHaveTextContent("UTC");
+  const zone = await screen.findByRole("group", { name: "Time zone" });
+  expect(within(zone).getByRole("button", { name: /^Local \([+-]\d\d:\d\d\)$/ })).toHaveAttribute("aria-pressed", "true");
+  await userEvent.click(within(zone).getByRole("button", { name: "UTC" }));
+  expect(within(zone).getByRole("button", { name: "UTC" })).toHaveAttribute("aria-pressed", "true");
   expect(localStorage.getItem("tracekeep.zone")).toBe("utc");
   const d = new Date(Date.UTC(2026, 9, 31, 1, 2, 3, 45));
   expect(formatTime(d, "utc")).toBe("2026-10-31 01:02:03.045 UTC");

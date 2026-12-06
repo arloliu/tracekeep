@@ -7,13 +7,13 @@ import { useState, type ReactNode, type SyntheticEvent } from "react";
 import { useMachine } from "@/api";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErrorNote } from "@/errors";
 import { ExportLink } from "@/exports";
 import type { Capture, Completeness, Device, Hour, Thinning } from "@/gen/tracekeep/v1/machine_pb";
-import { presetLabels, presets, recentEquipment, rememberEquipment, selectorOf, windowOf, type Preset, type SelectorSearch, type Window } from "@/selector";
-import { fromInput, inputValue, Time, useZone } from "@/time";
+import { rememberEquipment, selectorOf, windowOf, type SelectorSearch, type Window } from "@/selector";
+import { Time } from "@/time";
+import { draftOf, readDraft, RecentEquipment, WindowFields, type Draft } from "@/window";
 
 const hour = 3_600_000;
 
@@ -22,7 +22,6 @@ const hour = 3_600_000;
 export function Browser() {
   const search = useSearch({ from: "/" });
   const client = useQueryClient();
-  const { zone } = useZone();
   // A preset's window ends at the time the page opened it, so its queries keep their keys until it is opened again.
   const [now, setNow] = useState(() => Date.now());
   const w = windowOf(search, now);
@@ -32,7 +31,7 @@ export function Browser() {
   };
   return (
     <div className="space-y-8">
-      <EquipmentForm key={JSON.stringify([search.equipment, search.last, search.from, search.to, zone])} search={search} w={w} onOpen={reopen} />
+      <EquipmentForm key={JSON.stringify([search.equipment, search.last, search.from, search.to, now])} search={search} w={w} onOpen={reopen} />
       {search.equipment === undefined ? (
         <p className="text-muted-foreground">Type an equipment ID to browse its devices.</p>
       ) : (
@@ -54,76 +53,35 @@ export function Browser() {
 }
 
 function EquipmentForm({ search, w, onOpen }: { search: SelectorSearch; w: Window; onOpen: () => void }) {
-  const { zone } = useZone();
   const navigate = useNavigate({ from: "/" });
-  const [equipment, setEquipment] = useState(search.equipment ?? "");
-  const [last, setLast] = useState<Preset | "custom">(search.from !== undefined ? "custom" : (search.last ?? "1h"));
-  const [from, setFrom] = useState(inputValue(w.from, zone));
-  const [to, setTo] = useState(inputValue(w.to, zone));
+  const [draft, setDraft] = useState(() => draftOf(search, w));
   const [problem, setProblem] = useState("");
-  const recent = recentEquipment();
 
-  const open = (e: string, window: Pick<SelectorSearch, "last" | "from" | "to">) => {
-    rememberEquipment(e);
+  const open = (d: Draft) => {
+    setDraft(d);
+    const { equipment, window, problems } = readDraft(d);
+    if (problems.length > 0) {
+      setProblem(problems.join(" "));
+      return;
+    }
+    rememberEquipment(equipment);
     onOpen();
-    const same = e === search.equipment;
-    void navigate({ search: { equipment: e, devices: same ? search.devices : undefined, sources: same ? search.sources : undefined, ...window } });
+    const same = equipment === search.equipment;
+    void navigate({ search: { equipment, devices: same ? search.devices : undefined, sources: same ? search.sources : undefined, ...window } });
   };
   const submit = (e: SyntheticEvent) => {
     e.preventDefault();
-    const t = equipment.trim();
-    if (t === "") {
-      setProblem("Type an equipment ID.");
-      return;
-    }
-    if (last !== "custom") {
-      open(t, { last });
-      return;
-    }
-    const f = fromInput(from, zone);
-    const u = fromInput(to, zone);
-    if (f === undefined || u === undefined || f >= u) {
-      setProblem("From must be a time before to.");
-      return;
-    }
-    open(t, { from: f.toISOString(), to: u.toISOString() });
+    open(draft);
   };
 
   return (
     <form onSubmit={submit} className="space-y-3">
       <div className="flex flex-wrap items-end gap-3">
-        <label className="grid gap-1 text-sm">
-          Equipment ID
-          <Input className="w-56" value={equipment} onChange={(e) => { setEquipment(e.target.value); }} />
-        </label>
-        <div role="group" aria-label="Window" className="flex gap-1">
-          {(Object.keys(presets) as Preset[]).map((p) => (
-            <Button key={p} type="button" size="sm" variant={last === p ? "default" : "outline"} aria-pressed={last === p} onClick={() => { setLast(p); }}>
-              {presetLabels[p]}
-            </Button>
-          ))}
-        </div>
-        <label className="grid gap-1 text-sm">
-          From
-          <Input type="datetime-local" className="w-52" value={from} onChange={(e) => { setFrom(e.target.value); setLast("custom"); }} />
-        </label>
-        <label className="grid gap-1 text-sm">
-          To
-          <Input type="datetime-local" className="w-52" value={to} onChange={(e) => { setTo(e.target.value); setLast("custom"); }} />
-        </label>
+        <WindowFields draft={draft} onChange={setDraft} onApply={(d) => { if (d.equipment.trim() === "") setDraft(d); else open(d); }} />
         <Button type="submit">Open</Button>
       </div>
       {problem !== "" && <p role="alert" className="text-sm text-destructive">{problem}</p>}
-      {recent.length > 0 && (
-        <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-          Recent:
-          {recent.map((t) => (
-            <Button key={t} type="button" size="sm" variant="ghost" onClick={() => { open(t, { last: "1h" }); }}>
-              {t}
-            </Button>
-          ))}
-        </p>
-      )}
+      <RecentEquipment onPick={(t) => { open({ ...draft, equipment: t }); }} />
     </form>
   );
 }
