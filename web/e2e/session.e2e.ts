@@ -157,7 +157,7 @@ test("a person browses equipment, reads its records and a transaction, and expor
   expect(shows(await panel.innerText()), "the masked record's page shows the process program").toBe(false);
 
   await page.getByRole("link", { name: "Export this selection…" }).click();
-  await page.getByRole("button", { name: "Start export" }).click();
+  await page.getByRole("button", { name: "Export whole-hour packs" }).click();
   const download = page.getByRole("button", { name: "Download" });
   await expect(download).toBeVisible({ timeout: 120_000 });
   const [bundle] = await Promise.all([page.waitForEvent("download"), download.click()]);

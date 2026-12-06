@@ -67,10 +67,36 @@ export function ExportLink({ search, from, to }: { search: RecordsSearch; from: 
   );
 }
 
-// Exports lists the principal's jobs, newest first.
+// Download asks GetExport again when chosen and opens the URL its answer carries, so no URL that expired while a page stayed open is offered;
+// onAnswer takes an answer in another state, expired say.
+function Download({ jobId, label, onAnswer }: { jobId: string; label?: string; onAnswer: (j: ExportJob) => void }) {
+  const machine = useMachine();
+  const fetchURL = useMutation({
+    mutationFn: async () => await machine.getExport({ jobId }),
+    onSuccess: (j) => {
+      onAnswer(j);
+      if (j.state === "done" && j.url !== "") download.open(j.url);
+    },
+  });
+  return (
+    <>
+      <Button size="sm" aria-label={label} disabled={fetchURL.isPending} onClick={() => { fetchURL.mutate(); }}>
+        Download
+      </Button>
+      {fetchURL.isError && <ErrorNote error={fetchURL.error} />}
+    </>
+  );
+}
+
+// Exports lists the principal's jobs, newest first, asking again every 2 s while one has not ended.
 export function Exports() {
   const machine = useMachine();
-  const q = useQuery({ queryKey: ["exports"], queryFn: async ({ signal }) => (await machine.listExports({}, { signal })).jobs });
+  const client = useQueryClient();
+  const q = useQuery({
+    queryKey: ["exports"],
+    queryFn: async ({ signal }) => (await machine.listExports({}, { signal })).jobs,
+    refetchInterval: (query) => (query.state.data?.some((j) => !ended.has(j.state)) ? 2000 : false),
+  });
   if (q.isPending) return <p className="text-muted-foreground">Loading…</p>;
   if (q.isError) return <ErrorNote error={q.error} />;
   if (q.data.length === 0) return <p className="text-muted-foreground">No export yet; start one from the browser or the records.</p>;
@@ -85,6 +111,7 @@ export function Exports() {
           <TableHead>Created</TableHead>
           <TableHead>Ended</TableHead>
           <TableHead>Size</TableHead>
+          <TableHead />
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -95,12 +122,18 @@ export function Exports() {
                 {j.jobId}
               </Link>
             </TableCell>
-            <TableCell><StateBadge state={j.state} /></TableCell>
+            <TableCell>
+              <StateBadge state={j.state} />
+              {j.reason !== "" && <div className="text-xs text-muted-foreground">{j.reason}</div>}
+            </TableCell>
             <TableCell>{j.kind}</TableCell>
             <TableCell><SelectorText sel={j.selector} /></TableCell>
             <TableCell><Time ts={j.created} /></TableCell>
             <TableCell><Time ts={j.ended} /></TableCell>
             <TableCell>{size(j.size)}</TableCell>
+            <TableCell>
+              {j.state === "done" && <Download jobId={j.jobId} label={`Download ${j.jobId}`} onAnswer={(a) => { if (a.state !== "done") void client.invalidateQueries({ queryKey: ["exports"] }); }} />}
+            </TableCell>
           </TableRow>
         ))}
       </TableBody>
@@ -180,7 +213,7 @@ function ConfirmExport({ search }: { search: RecordsSearch }) {
       )}
       {start.isError && <ErrorNote error={start.error} />}
       <Button disabled={start.isPending} onClick={() => { start.mutate(sel); }}>
-        Start export
+        {kind === "canonical" ? "Export whole-hour packs" : "Export matching records (JSONL)"}
       </Button>
     </div>
   );
@@ -200,15 +233,6 @@ export function ExportPage() {
   const cancel = useMutation({
     mutationFn: async () => await machine.cancelExport({ jobId }),
     onSettled: () => client.invalidateQueries({ queryKey: key }),
-  });
-  // The download asks again, so no URL that expired while the page stayed open is offered;
-  // an answer in another state, expired say, replaces the page's.
-  const fetchURL = useMutation({
-    mutationFn: async () => await machine.getExport({ jobId }),
-    onSuccess: (j) => {
-      client.setQueryData(key, j);
-      if (j.state === "done" && j.url !== "") download.open(j.url);
-    },
   });
   if (q.isPending) return <p className="text-muted-foreground">Loading…</p>;
   if (q.isError) return <ErrorNote error={q.error} />;
@@ -250,12 +274,7 @@ export function ExportPage() {
         </Button>
       )}
       {cancel.isError && <ErrorNote error={cancel.error} />}
-      {j.state === "done" && (
-        <Button disabled={fetchURL.isPending} onClick={() => { fetchURL.mutate(); }}>
-          Download
-        </Button>
-      )}
-      {fetchURL.isError && <ErrorNote error={fetchURL.error} />}
+      {j.state === "done" && <Download jobId={j.jobId} onAnswer={(a) => { client.setQueryData(key, a); }} />}
       {j.state === "expired" && <p className="text-sm text-destructive">The bundle can no longer be downloaded.</p>}
     </div>
   );

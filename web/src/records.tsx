@@ -6,7 +6,7 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { useEffect, useMemo, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
 
 import { useMachine } from "@/api";
-import { facts, Method, seqs } from "@/browser";
+import { facts, Method, seqs, verdict } from "@/browser";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -233,21 +233,8 @@ function FilterBar({ search, w, onReapply }: { search: RecordsSearch; w: Window;
 const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 const message = (h: HSMSHeader) => `S${String(h.stream)}F${String(h.function)}${h.w ? " W" : ""}`;
 
-// summary sums up what a capture's start knows of its records in the window, and claims no more:
-// what is missing, a completeness cut to fit, and a log capture's lack of a coverage claim, else that no gap is known.
-export function summary(start: CaptureStart): string {
-  const c = start.completeness;
-  const parts = c
-    ? facts(c)
-        .filter(([label, items]) => items.length > 0 && label !== "Frontier" && label !== "Retained" && label !== "Unknown tail")
-        .map(([label, items]) => `${label.toLowerCase()} ${String(items.length)}`)
-    : [];
-  if (c?.unknownTailFrom !== undefined) parts.push(`unknown tail from seq ${String(c.unknownTailFrom)}`);
-  if (start.completenessTruncated) parts.push("completeness cut to fit");
-  if (start.capture?.captureMethod === "log") parts.push("reconstructed from a log, no coverage claimed");
-  if (parts.length > 0) return parts.join(" · ");
-  return c ? "no known gap" : "no completeness";
-}
+// summary sums up what a capture's start knows of its records in the window (verdict).
+export const summary = (start: CaptureStart) => verdict(start.completeness, start.capture?.captureMethod ?? "", start.completenessTruncated);
 
 const recordHeight = 32;
 const markerHeight = 52;
