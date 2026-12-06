@@ -1185,3 +1185,19 @@ The owner chose on 2026-12-06 that **it is an admin command**, `tracekeep admin 
 over every equipment in one run, rather than a tool over export bundles or a script kept outside the repository.
 It runs only where the catalog opens directly: the API's admin path answers within a caller's 30 s and refuses it.
 Its counts and their rule are in `operations.md` §10.4; the SDK's `records_ordering_uncertain_total` (T-75) bounds them from above.
+
+### T-81 — the web pages rework around the engineer's queries (2026-12-06)
+
+Three code reviews of `web/src/` on 2026-12-06 (kept outside the repository) found the pages mirroring the machine API:
+one section an operation, one column a field, the spec's words as the pages' copy,
+so the engineer assembles each answer, and a few defects besides, a window cut to the minute on every Apply among them.
+The owner chose on 2026-12-06 to rework them in the order of the common queries:
+**find traffic in a window, read a command's transaction, see a hit's context, judge completeness, export** (`docs/plans/web-ui-rework.md`).
+- An equipment with **one series selects it by itself**; with more, the series are selected by clicking their rows.
+- A reply's primary is **found among the loaded records only**: `FindTransaction` keeps starting from a primary.
+  When the primary is not loaded, the page offers the records of the reply's capture with its system bytes.
+- **`QueryRecords` gains a `system_bytes` predicate**; `StartExport` does not, its confirmation saying so as it does of a seq range.
+  Filtering on payload content stays deferred (§10.1); a quick find searches the records loaded in the page, and says so.
+- **`ListEquipment`** lists every equipment with a capture in the catalog and its last record, newest first, for the equipment field's completion; there is no equipment page.
+- Each operation ships with the phase whose page uses it, in a pull request of its own; each phase changes `api.md` §10.3 with its code.
+- The unused dark theme is removed; the visual language is chosen in its phase from two or three prototypes.
