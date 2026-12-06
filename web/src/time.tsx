@@ -28,9 +28,13 @@ export function formatTime(d: Date, zone: Zone): string {
   if (zone === "utc") {
     return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}:${pad(d.getUTCSeconds())}.${pad(d.getUTCMilliseconds(), 3)} UTC`;
   }
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${pad(d.getMilliseconds(), 3)} ${offsetOf(d)}`;
+}
+
+// offsetOf is the browser's zone's offset at d: +08:00.
+export function offsetOf(d: Date): string {
   const off = -d.getTimezoneOffset();
-  const sign = off >= 0 ? "+" : "-";
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}.${pad(d.getMilliseconds(), 3)} ${sign}${pad(Math.floor(Math.abs(off) / 60))}:${pad(Math.abs(off) % 60)}`;
+  return `${off >= 0 ? "+" : "-"}${pad(Math.floor(Math.abs(off) / 60))}:${pad(Math.abs(off) % 60)}`;
 }
 
 // Time shows a timestamp in the chosen zone, its ISO form in UTC as its title.
@@ -45,10 +49,10 @@ export function Time({ ts }: { ts: Timestamp | undefined }) {
   );
 }
 
-// inputValue is d as a datetime-local input shows it in zone, to the minute.
+// inputValue is d as a datetime-local input shows it in zone, to the second.
 export function inputValue(d: Date, zone: Zone): string {
-  if (zone === "utc") return d.toISOString().slice(0, 16);
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  if (zone === "utc") return d.toISOString().slice(0, 19);
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
 }
 
 // fromInput is a datetime-local input's value read in zone, undefined when it names no time.

@@ -6,7 +6,7 @@ import { can, loginURL, signOut, useSignIn, type Me } from "@/auth";
 import { Button } from "@/components/ui/button";
 import { ErrorNote } from "@/errors";
 import { MeProvider } from "@/me";
-import { useZone } from "@/time";
+import { offsetOf, useZone } from "@/time";
 
 // Shell asks who is signed in and shows the sign-in page, the not-configured page, or the pages the roles admit.
 export function Shell() {
@@ -76,16 +76,13 @@ function Layout({ me }: { me: Me }) {
           )}
         </nav>
         <div className="ml-auto flex items-center gap-3">
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label="Time zone"
-            onClick={() => {
-              setZone(zone === "utc" ? "local" : "utc");
-            }}
-          >
-            {zone === "utc" ? "UTC" : "Local time"}
-          </Button>
+          <div role="group" aria-label="Time zone" className="flex rounded-md border p-0.5">
+            {(["local", "utc"] as const).map((z) => (
+              <Button key={z} variant={zone === z ? "secondary" : "ghost"} size="sm" className="h-7" aria-pressed={zone === z} onClick={() => { setZone(z); }}>
+                {z === "utc" ? "UTC" : `Local (${offsetOf(new Date())})`}
+              </Button>
+            ))}
+          </div>
           <span className="text-muted-foreground" title={me.roles.join(", ")}>
             {me.subject}
           </span>

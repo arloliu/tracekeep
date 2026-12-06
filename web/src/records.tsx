@@ -6,30 +6,35 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { useMemo, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
 
 import { useMachine } from "@/api";
-import { facts, seqs } from "@/browser";
+import { facts, Method, seqs } from "@/browser";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ErrorNote } from "@/errors";
 import { ExportLink } from "@/exports";
-import type { CaptureStart, Completeness, HSMSHeader, Incomplete, Record as TkRecord, UnknownTail } from "@/gen/tracekeep/v1/machine_pb";
+import type { CaptureStart, HSMSHeader, Incomplete, Record as TkRecord, UnknownTail } from "@/gen/tracekeep/v1/machine_pb";
 import { cn } from "@/lib/utils";
-import { directions, kinds, predicatesOf, selectorOf, windowOf, type RecordsSearch, type Window } from "@/selector";
+import { directions, kindsRead, kindsSearch, predicatesOf, rememberEquipment, selectorOf, windowOf, type Kind, type RecordsSearch, type Window } from "@/selector";
 import { useRecordStream, type RecordsRequest, type Row, type Stream } from "@/stream";
-import { fromInput, inputValue, Time, useZone } from "@/time";
+import { Time } from "@/time";
+import { draftOf, readDraft, RecentEquipment, WindowFields, type Draft } from "@/window";
 
 // Records is the records page (api.md §10.3 *Pages*): a filter bar, QueryRecords streamed into a virtualized list,
 // and the selected item's panel.
 export function Records() {
   const search = useSearch({ from: "/records" });
-  const { zone } = useZone();
-  // A preset's window is fixed when the page opens: a cursor continues only the selector that issued it.
+  // Each search reads from its own moment: a cursor continues only the selector that issued it.
+  return <RecordsOf key={JSON.stringify(search)} search={search} />;
+}
+
+function RecordsOf({ search }: { search: RecordsSearch }) {
+  // A preset's window ends when the page reads the search, and holds while the search does.
   const [now] = useState(() => Date.now());
   const w = useMemo(() => windowOf(search, now), [search, now]);
   const req = useMemo(() => (search.equipment === undefined ? undefined : requestOf(search, w)), [search, w]);
   return (
     <div className="space-y-4">
-      <FilterBar key={`${JSON.stringify(search)}|${zone}`} search={search} w={w} />
+      <FilterBar search={search} w={w} />
       {req === undefined ? (
         <p className="text-muted-foreground">Choose equipment to read its records.</p>
       ) : (
@@ -58,20 +63,19 @@ const split = (v: string) =>
     .map((x) => x.trim())
     .filter((x) => x !== "");
 
+// kindLabels name the kinds as the filter bar shows them, transport events last.
+const kindLabels: [Kind, string][] = [["data", "data"], ["control", "control"], ["annotation", "annotation"], ["transport-event", "transport events"]];
+
 function FilterBar({ search, w }: { search: RecordsSearch; w: Window }) {
-  const { zone } = useZone();
   const navigate = useNavigate({ from: "/records" });
+  const [draft, setDraft] = useState(() => draftOf(search, w));
   const [f, setF] = useState({
-    equipment: search.equipment ?? "",
     devices: search.devices ?? [],
     sources: search.sources ?? [],
     capture: search.capture ?? "",
-    from: inputValue(w.from, zone),
-    to: inputValue(w.to, zone),
     messages: (search.messages ?? []).join(", "),
     dir: search.dir ?? "",
-    kinds: search.kinds ?? [],
-    events: search.events ?? false,
+    kinds: kindsRead(search),
     seqFrom: search.seqFrom ?? "",
     seqTo: search.seqTo ?? "",
   });
@@ -80,38 +84,45 @@ function FilterBar({ search, w }: { search: RecordsSearch; w: Window }) {
     setF({ ...f, [k]: e.target.value });
   };
 
-  const submit = (e: SyntheticEvent) => {
-    e.preventDefault();
-    const from = fromInput(f.from, zone);
-    const to = fromInput(f.to, zone);
+  const apply = (d: Draft, g: typeof f) => {
+    setDraft(d);
+    setF(g);
+    const read = readDraft(d);
     const problems = [
-      f.equipment.trim() === "" && "Type an equipment ID.",
-      (from === undefined || to === undefined || from >= to) && "From must be a time before to.",
-      (f.seqFrom !== "" || f.seqTo !== "") && f.capture.trim() === "" && "A seq range needs a capture.",
-      [f.seqFrom, f.seqTo].some((s) => s !== "" && !/^\d+$/.test(s)) && "A seq is a whole number.",
-      f.seqFrom !== "" && f.seqTo !== "" && /^\d+$/.test(f.seqFrom) && /^\d+$/.test(f.seqTo) && BigInt(f.seqFrom) > BigInt(f.seqTo) && "The seq range is reversed.",
+      ...read.problems,
+      g.kinds.length === 0 && "Choose a kind.",
+      (g.seqFrom !== "" || g.seqTo !== "") && g.capture.trim() === "" && "A seq range needs a capture.",
+      [g.seqFrom, g.seqTo].some((x) => x !== "" && !/^\d+$/.test(x)) && "A seq is a whole number.",
+      g.seqFrom !== "" && g.seqTo !== "" && /^\d+$/.test(g.seqFrom) && /^\d+$/.test(g.seqTo) && BigInt(g.seqFrom) > BigInt(g.seqTo) && "The seq range is reversed.",
     ].filter((p): p is string => typeof p === "string");
-    if (problems.length > 0 || from === undefined || to === undefined) {
+    if (problems.length > 0) {
       setProblem(problems.join(" "));
       return;
     }
-    const messages = split(f.messages).map((m) => m.toUpperCase());
+    rememberEquipment(read.equipment);
+    const messages = split(g.messages).map((m) => m.toUpperCase());
     void navigate({
       search: {
-        equipment: f.equipment.trim(),
-        devices: f.devices.length > 0 ? f.devices : undefined,
-        sources: f.sources.length > 0 ? f.sources : undefined,
-        capture: f.capture.trim() || undefined,
-        from: from.toISOString(),
-        to: to.toISOString(),
+        equipment: read.equipment,
+        devices: g.devices.length > 0 ? g.devices : undefined,
+        sources: g.sources.length > 0 ? g.sources : undefined,
+        capture: g.capture.trim() || undefined,
+        ...read.window,
         messages: messages.length > 0 ? messages : undefined,
-        dir: f.dir === "" ? undefined : (f.dir as RecordsSearch["dir"]),
-        kinds: f.kinds.length > 0 ? f.kinds : undefined,
-        events: f.events || undefined,
-        seqFrom: f.seqFrom || undefined,
-        seqTo: f.seqTo || undefined,
+        dir: g.dir === "" ? undefined : (g.dir as RecordsSearch["dir"]),
+        ...kindsSearch(g.kinds),
+        seqFrom: g.seqFrom || undefined,
+        seqTo: g.seqTo || undefined,
       },
     });
+  };
+  const submit = (e: SyntheticEvent) => {
+    e.preventDefault();
+    apply(draft, f);
+  };
+  // Another equipment keeps the window and the predicates, and leaves the series and the capture of the one it replaces.
+  const pick = (equipment: string) => {
+    apply({ ...draft, equipment }, equipment === search.equipment ? f : { ...f, devices: [], sources: [], capture: "", seqFrom: "", seqTo: "" });
   };
 
   const field = (label: string, input: ReactNode) => (
@@ -143,12 +154,13 @@ function FilterBar({ search, w }: { search: RecordsSearch; w: Window }) {
   return (
     <form onSubmit={submit} className="space-y-2" aria-label="Filters">
       <div className="flex flex-wrap items-end gap-3">
-        {field("Equipment ID", <Input className="w-40" value={f.equipment} onChange={set("equipment")} />)}
+        <WindowFields draft={draft} onChange={setDraft} onApply={(d) => { apply(d, f); }} />
+      </div>
+      <RecentEquipment onPick={pick} />
+      <div className="flex flex-wrap items-end gap-3">
         {names("devices", "Device", "every device")}
         {names("sources", "Source", "every source")}
         {field("Capture", <Input className="w-80 font-mono text-xs" value={f.capture} onChange={set("capture")} />)}
-        {field("From", <Input type="datetime-local" className="w-52" value={f.from} onChange={set("from")} />)}
-        {field("To", <Input type="datetime-local" className="w-52" value={f.to} onChange={set("to")} />)}
       </div>
       <div className="flex flex-wrap items-end gap-3">
         {field("Messages", <Input className="w-56" placeholder="S6F11, S2F*" value={f.messages} onChange={set("messages")} />)}
@@ -161,24 +173,22 @@ function FilterBar({ search, w }: { search: RecordsSearch; w: Window }) {
             ))}
           </select>,
         )}
-        <fieldset className="flex items-center gap-2 text-sm">
-          <legend className="sr-only">Kinds</legend>
-          {kinds.map((k) => (
-            <label key={k} className="flex items-center gap-1">
-              <input
-                type="checkbox"
-                checked={f.kinds.includes(k)}
-                onChange={() => {
-                  setF({ ...f, kinds: f.kinds.includes(k) ? f.kinds.filter((x) => x !== k) : [...f.kinds, k] });
-                }}
-              />
-              {k}
-            </label>
-          ))}
-          <label className="flex items-center gap-1">
-            <input type="checkbox" checked={f.events} onChange={() => { setF({ ...f, events: !f.events }); }} />
-            transport events
-          </label>
+        <fieldset className="grid gap-1 text-sm">
+          <legend className="mb-1">Kinds</legend>
+          <div className="flex h-9 items-center gap-3">
+            {kindLabels.map(([k, label]) => (
+              <label key={k} className="flex items-center gap-1">
+                <input
+                  type="checkbox"
+                  checked={f.kinds.includes(k)}
+                  onChange={() => {
+                    setF({ ...f, kinds: f.kinds.includes(k) ? f.kinds.filter((x) => x !== k) : [...f.kinds, k] });
+                  }}
+                />
+                {label}
+              </label>
+            ))}
+          </div>
         </fieldset>
         {field("Seq from", <Input className="w-28" inputMode="numeric" value={f.seqFrom} onChange={set("seqFrom")} />)}
         {field("Seq to", <Input className="w-28" inputMode="numeric" value={f.seqTo} onChange={set("seqTo")} />)}
@@ -192,13 +202,20 @@ function FilterBar({ search, w }: { search: RecordsSearch; w: Window }) {
 const hex = (b: Uint8Array) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 const message = (h: HSMSHeader) => `S${String(h.stream)}F${String(h.function)}${h.w ? " W" : ""}`;
 
-// summary sums a capture's completeness up in one line.
-export function summary(c: Completeness | undefined): string {
-  if (!c) return "no completeness";
-  const parts = facts(c)
-    .filter(([label, items]) => items.length > 0 && label !== "Frontier" && label !== "Retained" && label !== "Unknown tail")
-    .map(([label, items]) => `${label.toLowerCase()} ${String(items.length)}`);
-  return parts.length > 0 ? parts.join(" · ") : "nothing missing in the window";
+// summary sums up what a capture's start knows of its records in the window, and claims no more:
+// what is missing, a completeness cut to fit, and a log capture's lack of a coverage claim, else that no gap is known.
+export function summary(start: CaptureStart): string {
+  const c = start.completeness;
+  const parts = c
+    ? facts(c)
+        .filter(([label, items]) => items.length > 0 && label !== "Frontier" && label !== "Retained" && label !== "Unknown tail")
+        .map(([label, items]) => `${label.toLowerCase()} ${String(items.length)}`)
+    : [];
+  if (c?.unknownTailFrom !== undefined) parts.push(`unknown tail from seq ${String(c.unknownTailFrom)}`);
+  if (start.completenessTruncated) parts.push("completeness cut to fit");
+  if (start.capture?.captureMethod === "log") parts.push("reconstructed from a log, no coverage claimed");
+  if (parts.length > 0) return parts.join(" · ");
+  return c ? "no known gap" : "no completeness";
 }
 
 const recordHeight = 32;
@@ -293,7 +310,7 @@ function RowView({ row, w, search, selected, onSelect }: { row: Row; w: Window; 
         <div className="flex h-full items-center border-y bg-secondary/60">
           {pick(
             <span className="min-w-0 truncate">
-              Capture <span className="font-mono text-xs">{it.value.capture?.captureId}</span> · {it.value.capture?.device} · {it.value.capture?.source} · {it.value.capture?.state} — {summary(it.value.completeness)}
+              Capture <span className="font-mono text-xs">{it.value.capture?.captureId}</span> · {it.value.capture?.device} · {it.value.capture?.source} · {it.value.capture?.state} — {summary(it.value)}
             </span>,
           )}
           {it.value.completenessTruncated && <TruncatedNote start={it.value} w={w} search={search} />}
@@ -316,7 +333,6 @@ const tailText = (t: UnknownTail) => `Unknown tail${t.from !== undefined ? ` fro
 function TruncatedNote({ start, w, search }: { start: CaptureStart; w: Window; search: RecordsSearch }) {
   return (
     <span className="shrink-0 px-2 text-xs">
-      Completeness cut to fit;{" "}
       <Link
         to="/"
         search={{
@@ -379,6 +395,7 @@ function Panel({ row }: { row: Row }) {
           <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1">
             <Field label="Device">{c?.device}</Field>
             <Field label="Source">{c?.source}</Field>
+            <Field label="Method"><Method method={c?.captureMethod ?? ""} /></Field>
             <Field label="State">{c?.state}</Field>
             <Field label="Origin"><Time ts={c?.origin} /></Field>
             <Field label="Last record"><Time ts={c?.lastRecord} /></Field>

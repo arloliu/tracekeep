@@ -97,6 +97,8 @@ export function rememberEquipment(equipment: string) {
 }
 
 export const kinds = ["data", "control", "transport-event", "annotation"] as const;
+export type Kind = (typeof kinds)[number];
+const plainKinds: Kind[] = ["data", "control", "annotation"];
 export const directions = ["to_host", "to_equipment"] as const;
 
 // RecordsSearch adds QueryRecords' predicates to the selector (api.md §10.1 *QueryRecords*);
@@ -104,7 +106,7 @@ export const directions = ["to_host", "to_equipment"] as const;
 export interface RecordsSearch extends SelectorSearch {
   messages?: string[];
   dir?: (typeof directions)[number];
-  kinds?: (typeof kinds)[number][];
+  kinds?: Kind[];
   events?: boolean;
   seqFrom?: string;
   seqTo?: string;
@@ -140,4 +142,18 @@ export function validateRecords(search: Record<string, unknown>): RecordsSearch 
     if (to !== undefined) out.seqTo = to;
   }
   return out;
+}
+
+// kindsRead are the kinds s's records hold, as QueryRecords reads its kinds and include_transport_events (api.md §10.1):
+// data, control and annotation when none is named, and transport events when included or named.
+export function kindsRead(s: RecordsSearch): Kind[] {
+  const ks = s.kinds ?? plainKinds;
+  return kinds.filter((k) => ks.includes(k) || (k === "transport-event" && s.events === true));
+}
+
+// kindsSearch is the kinds and transport events a search names to read ks, none when ks are the kinds read by default.
+export function kindsSearch(ks: Kind[]): Pick<RecordsSearch, "kinds" | "events"> {
+  const read = kinds.filter((k) => ks.includes(k));
+  if (plainKinds.every((k) => read.includes(k))) return { kinds: undefined, events: read.includes("transport-event") || undefined };
+  return { kinds: read, events: undefined };
 }
