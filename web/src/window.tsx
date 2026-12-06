@@ -1,3 +1,7 @@
+import { useQuery } from "@tanstack/react-query";
+import { useId } from "react";
+
+import { useMachine } from "@/api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { presetLabels, presets, recentEquipment, windowOf, type Preset, type SelectorSearch, type Window } from "@/selector";
@@ -36,6 +40,10 @@ export function readDraft(d: Draft): { equipment: string; window: WindowSearch; 
 // A preset is applied as it is chosen, by onApply, and from and to show its window; the zone converts them in place.
 export function WindowFields({ draft, onChange, onApply }: { draft: Draft; onChange: (d: Draft) => void; onApply: (d: Draft) => void }) {
   const { zone } = useZone();
+  const machine = useMachine();
+  const ids = useId();
+  // The equipment the catalog lists completes the field; a failure leaves it a plain field.
+  const listed = useQuery({ queryKey: ["equipment"], queryFn: async ({ signal }) => (await machine.listEquipment({}, { signal })).equipment, staleTime: 60_000 });
   const bound = (k: "from" | "to", label: string) => (
     <label className="grid gap-1 text-sm">
       {label}
@@ -52,8 +60,11 @@ export function WindowFields({ draft, onChange, onApply }: { draft: Draft; onCha
     <>
       <label className="grid gap-1 text-sm">
         Equipment ID
-        <Input className="w-48" value={draft.equipment} onChange={(e) => { onChange({ ...draft, equipment: e.target.value }); }} />
+        <Input className="w-48" list={ids} autoComplete="off" value={draft.equipment} onChange={(e) => { onChange({ ...draft, equipment: e.target.value }); }} />
       </label>
+      <datalist id={ids}>
+        {listed.data?.map((e) => <option key={e.equipmentId} value={e.equipmentId} />)}
+      </datalist>
       <div role="group" aria-label="Window" className="flex gap-1">
         {(Object.keys(presets) as Preset[]).map((p) => (
           <Button

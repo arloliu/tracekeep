@@ -587,15 +587,22 @@ a preset applies as it is chosen, and from and to show its window;
 from and to keep a window to the millisecond until the user edits one, which is read to the second;
 the zone's switch converts what a form holds in place, applied or not;
 and an equipment recently opened opens in the window chosen.
-- **Browser** (`/`): an equipment ID, typed (the equipment IDs recently opened are remembered by the browser under `tracekeep.equipment`, on either page; no operation lists them), and a window, by preset (last hour, 6 h, 24 h, 7 days) or from and to.
+The equipment field completes from `ListEquipment`, newest first, and works as a plain field when that fails.
+The header's links to the browser and the records keep the page's equipment, series and window, but not a page's own filters.
+- **Browser** (`/`): an equipment ID, typed (the equipment IDs recently opened are remembered by the browser under `tracekeep.equipment`, on either page, beside the completion), and a window, by preset (last hour, 6 h, 24 h, 7 days) or from and to.
   `ListDevices` lists the equipment's series, one row per (device, source), with their open captures, overlap, last record and gap;
   devices and sources are filtered independently, as the selector's lists are, in the URL's `equipment`, `devices` and `sources` parameters, and selecting them lists their captures (`ListCaptures`: state, origin, last record, overlap, thinning, unregistered intervals)
   and each capture's completeness hour by hour (`ListPacks`: retained, evicted, deferred, gaps, declared losses, crash gaps, conflicts, the unknown tail, hours with no data).
+  A series' row selects that series alone, and selects none when it is the selection already; an equipment with one series selects it by itself.
+  **View records** opens the selection's records in the window shown, beside the export of the selection.
   A capture opens its records in the window, and an hour its records in that hour.
 - **Records** (`/records`): the equipment and window control, the selector's series and capture, and `QueryRecords`' predicates (messages, direction, kinds, a capture's seq range) as a filter bar.
   The kinds are one group showing the kinds the records hold, as §10.1 reads `kinds` and `include_transport_events`:
   data, control and annotation when none is named, and transport events added to them or alone.
-  Each search applied reads from its own moment, so a preset's window ends when it is applied.
+  The devices and sources are picked from the applied equipment's series in the applied window (`ListDevices`), with any the URL names that none has;
+  another equipment, typed or recent, leaves the series, the capture and the seq range of the one it replaces.
+  The capture and the seq range sit under **Advanced**, open and naming them when either is set.
+  Each search applied reads from its own moment, so a preset's window ends when it is applied, and a search applied again unchanged reads anew.
   The stream's items fill a virtualized list as they arrive:
   a record's row holds its time, seq, direction, kind, `SxFy` and W-bit, system bytes and the conflict, excluded and unobserved flags,
   and a marker's row spans the list: a capture's start with its completeness summed up, withheld, incomplete with its reason and hour, the unknown tail.

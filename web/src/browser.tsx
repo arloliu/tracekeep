@@ -2,7 +2,7 @@ import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
-import { useState, type ReactNode, type SyntheticEvent } from "react";
+import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
 
 import { useMachine } from "@/api";
 import { Badge } from "@/components/ui/badge";
@@ -36,7 +36,17 @@ export function Browser() {
         <p className="text-muted-foreground">Type an equipment ID to browse its devices.</p>
       ) : (
         <>
-          <ExportLink search={search} from={w.from} to={w.to} />
+          <div className="flex items-center gap-4">
+            <Button asChild size="sm">
+              <Link
+                to="/records"
+                search={{ equipment: search.equipment, devices: search.devices, sources: search.sources, from: w.from.toISOString(), to: w.to.toISOString() }}
+              >
+                View records
+              </Link>
+            </Button>
+            <ExportLink search={search} from={w.from} to={w.to} />
+          </div>
           <Devices search={search} w={w} />
           {search.devices === undefined && search.sources === undefined ? (
             <p className="text-muted-foreground">Select devices or sources to list their captures.</p>
@@ -122,6 +132,20 @@ function Devices({ search, w }: { search: SelectorSearch; w: Window }) {
   // A row is a series; the selector intersects its devices and sources, an empty list admitting all, so a row is covered when both lists admit it.
   const picked = search.devices !== undefined || search.sources !== undefined;
   const covered = (d: Device) => picked && (search.devices ?? [d.name]).includes(d.name) && (search.sources ?? [d.source]).includes(d.source);
+  // An equipment with one series selects it by itself, once for its window: nothing else could be chosen, and a deselection stays.
+  const only = q.data?.length === 1 ? q.data[0] : undefined;
+  const auto = useRef<string>(undefined);
+  const autoKey = JSON.stringify([search.equipment, w.from.toISOString(), w.to.toISOString()]);
+  useEffect(() => {
+    if (!only || auto.current === autoKey) return;
+    auto.current = autoKey;
+    if (!picked) void navigate({ search: (prev) => ({ ...prev, devices: [only.name], sources: [only.source] }), replace: true });
+  }, [only, picked, navigate, autoKey]);
+  // A series' row selects that series alone, and selects none when it is the selection already.
+  const pick = (d: Device) => {
+    const alone = search.devices?.length === 1 && search.devices[0] === d.name && search.sources?.length === 1 && search.sources[0] === d.source;
+    void navigate({ search: (prev) => ({ ...prev, devices: alone ? undefined : [d.name], sources: alone ? undefined : [d.source] }) });
+  };
   const toggle = (k: "devices" | "sources", v: string) => {
     const xs = search[k] ?? [];
     const next = xs.includes(v) ? xs.filter((x) => x !== v) : [...xs, v];
@@ -186,9 +210,19 @@ function Devices({ search, w }: { search: SelectorSearch; w: Window }) {
             </TableHeader>
             <TableBody>
               {q.data.map((d) => (
-                <TableRow key={JSON.stringify([d.name, d.source])} data-state={covered(d) ? "selected" : undefined}>
+                // The whole row selects its series; its button is the row's keyboard control, its click the row's.
+                <TableRow key={JSON.stringify([d.name, d.source])} data-state={covered(d) ? "selected" : undefined} className="cursor-pointer" onClick={() => { pick(d); }}>
                   <TableCell>{covered(d) && <Badge variant="secondary">selected</Badge>}</TableCell>
-                  <TableCell className="font-medium whitespace-pre">{d.name}</TableCell>
+                  <TableCell className="font-medium whitespace-pre">
+                    <button
+                      type="button"
+                      aria-label={`Series ${d.name} ${d.source}`}
+                      aria-pressed={search.devices?.length === 1 && search.devices[0] === d.name && search.sources?.length === 1 && search.sources[0] === d.source}
+                      className="text-left underline-offset-4 hover:underline"
+                    >
+                      {d.name}
+                    </button>
+                  </TableCell>
                   <TableCell className="whitespace-pre">{d.source}</TableCell>
                   <TableCell><Method method={d.captureMethod} /></TableCell>
                   <TableCell>{d.equipmentEndpoint ?? "—"}</TableCell>

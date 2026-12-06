@@ -6,6 +6,7 @@ import { can, loginURL, signOut, useSignIn, type Me } from "@/auth";
 import { Button } from "@/components/ui/button";
 import { ErrorNote } from "@/errors";
 import { MeProvider } from "@/me";
+import { selectionOf, validateSelector } from "@/selector";
 import { offsetOf, useZone } from "@/time";
 
 // Shell asks who is signed in and shows the sign-in page, the not-configured page, or the pages the roles admit.
@@ -51,6 +52,8 @@ function Layout({ me }: { me: Me }) {
   const client = useQueryClient();
   const out = useMutation({ mutationFn: () => signOut(client) });
   const { zone, setZone } = useZone();
+  // The browser's and the records' links keep the page's equipment, series and window.
+  const keep = selectionOf(validateSelector(useRouterState({ select: (s) => s.location.search })));
   const nav = "text-muted-foreground hover:text-foreground [&.active]:text-foreground [&.active]:font-medium";
   return (
     <div className="flex min-h-screen flex-col">
@@ -61,10 +64,10 @@ function Layout({ me }: { me: Me }) {
         <nav className="flex gap-4">
           {can.view(me) && (
             <>
-              <Link to="/" className={nav} activeOptions={{ exact: true }}>
+              <Link to="/" search={keep} className={nav} activeOptions={{ exact: true, includeSearch: false }}>
                 Browser
               </Link>
-              <Link to="/records" className={nav}>
+              <Link to="/records" search={keep} className={nav} activeOptions={{ includeSearch: false }}>
                 Records
               </Link>
             </>

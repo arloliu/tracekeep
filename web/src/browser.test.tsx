@@ -266,6 +266,51 @@ test("switching the zone keeps an edit not yet opened, shown in the new zone", a
   expect(screen.getByLabelText("From")).toHaveValue("2026-10-31T09:00:05");
 });
 
+test("an equipment with one series selects it by itself", async () => {
+  const asked = fresh();
+  const { router } = renderApp("/?equipment=T-1&last=6h", machine(asked, [{ name: "eqp", source: "gw" }]));
+  await waitFor(() => { expect(router.state.location.search).toMatchObject({ devices: ["eqp"], sources: ["gw"] }); });
+  await waitFor(() => { expect(asked.captures.at(-1)?.selector).toMatchObject({ devices: ["eqp"], sources: ["gw"] }); });
+  // Deselected, it stays deselected.
+  await userEvent.click(screen.getByRole("button", { name: "Series eqp gw" }));
+  await waitFor(() => { expect(router.state.location.search.devices).toBeUndefined(); });
+  await new Promise((r) => setTimeout(r, 50));
+  expect(router.state.location.search.devices).toBeUndefined();
+  expect(screen.getByRole("button", { name: "Series eqp gw" })).toHaveAttribute("aria-pressed", "false");
+});
+
+test("a series' row selects that series alone, and again selects none", async () => {
+  const asked = fresh();
+  const { router } = renderApp("/?equipment=T-1&devices=%5B%22eq-a%22%5D", machine(asked));
+  await userEvent.click(await screen.findByRole("button", { name: "Series eq-b gw-a" }));
+  await waitFor(() => { expect(router.state.location.search).toMatchObject({ devices: ["eq-b"], sources: ["gw-a"] }); });
+  expect(screen.getByRole("button", { name: "Series eq-b gw-a" })).toHaveAttribute("aria-pressed", "true");
+  await userEvent.click(screen.getByRole("button", { name: "Series eq-b gw-a" }));
+  await waitFor(() => { expect(router.state.location.search.devices).toBeUndefined(); });
+  expect(router.state.location.search.sources).toBeUndefined();
+  // Any cell of the row selects it.
+  await userEvent.click(within(screen.getByRole("table", { name: "Series" })).getAllByText("gw-a")[1]);
+  await waitFor(() => { expect(router.state.location.search.devices).toEqual(["eq-b"]); });
+});
+
+test("View records opens the selection's records in the window shown", async () => {
+  const asked = fresh();
+  renderApp("/?equipment=T-1&devices=%5B%22eq-a%22%5D&from=2026-10-31T08%3A00%3A00.250Z&to=2026-10-31T09%3A00%3A00.000Z", machine(asked));
+  const link = await screen.findByRole("link", { name: "View records" });
+  const url = new URL(link.getAttribute("href") ?? "", "https://h");
+  expect(url.pathname).toBe("/records");
+  expect(Object.fromEntries(url.searchParams)).toEqual({ equipment: "T-1", devices: '["eq-a"]', from: "2026-10-31T08:00:00.250Z", to: "2026-10-31T09:00:00.000Z" });
+});
+
+test("the equipment field completes from the equipment the catalog lists", async () => {
+  const { container } = renderApp("/", (r) => {
+    r.service(MachineService, { listEquipment: () => ({ equipment: [{ equipmentId: "T-7", lastRecord: ts("2026-10-31T08:30:00Z") }, { equipmentId: "T-3" }] }) });
+  });
+  const field = await screen.findByLabelText("Equipment ID");
+  const list = field.getAttribute("list") ?? "";
+  await waitFor(() => { expect([...container.querySelectorAll(`datalist[id="${list}"] option`)].map((o) => o.getAttribute("value"))).toEqual(["T-7", "T-3"]); });
+});
+
 test("an operation the roles do not admit says so where its result would be", async () => {
   renderApp("/?equipment=T-1", (r) =>
     r.service(MachineService, {
