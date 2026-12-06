@@ -4,10 +4,12 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/arloliu/go-secs/tracepack"
 	tpbus "github.com/arloliu/go-secs/tracepack/bus"
 	"github.com/arloliu/tracekeep/producer"
+	"github.com/arloliu/tracekeep/producer/internal/core"
 )
 
 // A producer started and closed with no traffic reports every counter and every label value it can emit, at zero,
@@ -131,6 +133,28 @@ func TestClaimFailureLogsFieldsNotText(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// A record observed before its predecessor reaches Metrics as records_ordering_uncertain_total (T-75).
+func TestOrderingUncertainIsReported(t *testing.T) {
+	t.Parallel()
+	h := newHarness(t, producer.Tunables{})
+	h.begin()
+	wall, mono := core.Now()
+	for _, back := range []int64{0, int64(time.Millisecond)} {
+		h.rec.Observe(&core.Observation{
+			Wall: wall - back, Mono: mono - back, Socket: 7,
+			Kind: tracepack.KindTransportEvent, Dir: tracepack.DirLocal, Fidelity: tracepack.FidelityNotApplicable,
+			Event: core.Event{Kind: tracepack.EventSocketConnect, Role: tracepack.SocketRoleActive},
+		})
+	}
+	h.wait(3)
+	if err := h.p.Close(); err != nil {
+		t.Fatalf("Close: %v", err)
+	}
+	if got := h.m.get("records_ordering_uncertain_total"); got != 1 {
+		t.Errorf("records_ordering_uncertain_total = %v, want 1", got)
 	}
 }
 
