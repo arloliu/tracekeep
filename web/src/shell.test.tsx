@@ -101,3 +101,14 @@ test.each([403, 401, 502])("a sign-out answered %i says so and keeps the page si
   expect(await screen.findByRole("alert")).toHaveTextContent(`Sign-out failed (${String(status)}); you are still signed in.`);
   expect(screen.queryByRole("link", { name: "Sign in" })).not.toBeInTheDocument();
 });
+
+test("the header's links keep the equipment, the series and the window, not a page's own filters", async () => {
+  stubFetch();
+  renderApp("/records?equipment=T-1&devices=%5B%22eq-a%22%5D&last=6h&messages=%5B%22S6F11%22%5D&capture=c-1");
+  const href = (name: string) => new URL(screen.getByRole("link", { name }).getAttribute("href") ?? "", "https://h");
+  await screen.findByRole("link", { name: "Browser" });
+  const browser = href("Browser");
+  expect(browser.pathname).toBe("/");
+  expect(Object.fromEntries(browser.searchParams)).toEqual({ equipment: "T-1", devices: '["eq-a"]', last: "6h" });
+  expect(Object.fromEntries(href("Records").searchParams)).toEqual({ equipment: "T-1", devices: '["eq-a"]', last: "6h" });
+});

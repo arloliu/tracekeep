@@ -42,6 +42,7 @@ const record = (seq: bigint, extra: object = {}): Item => ({
 function stream(asked: QueryRecordsRequest[], answer: (req: QueryRecordsRequest, ctx: HandlerContext) => Iterable<Batch> | AsyncIterable<Batch>, also: Partial<ServiceImpl<typeof MachineService>> = {}) {
   return (r: ConnectRouter) => {
     r.service(MachineService, {
+      listDevices: () => ({ devices: [] }),
       ...also,
       queryRecords(req, ctx) {
         asked.push(req);
@@ -326,7 +327,7 @@ test("the filter bar refuses a seq range without a capture", async () => {
   expect(asked).toHaveLength(1);
 });
 
-test("the filter bar keeps the selection's devices and sources byte for byte, removing only what is removed", async () => {
+test("the filter bar keeps the selection's devices and sources byte for byte, unchecking only what is unchecked", async () => {
   const asked: QueryRecordsRequest[] = [];
   const devices = encodeURIComponent(JSON.stringify([" eqp ", "tlp"]));
   const sources = encodeURIComponent(JSON.stringify(["gw,a"]));
@@ -342,13 +343,13 @@ test("the filter bar keeps the selection's devices and sources byte for byte, re
   await waitFor(() => { expect(asked.at(-1)?.messages).toEqual(["S6F11"]); });
   expect(asked.at(-1)?.selector).toMatchObject({ devices: [" eqp ", "tlp"], sources: ["gw,a"] });
 
-  await userEvent.click(screen.getByRole("button", { name: "Remove device tlp" }));
+  await userEvent.click(screen.getByRole("checkbox", { name: "Device tlp" }));
   await userEvent.click(screen.getByRole("button", { name: "Apply" }));
   await waitFor(() => { expect(router.state.location.search.devices).toEqual([" eqp "]); });
   expect(router.state.location.search.sources).toEqual(["gw,a"]);
   await waitFor(() => { expect(asked.at(-1)?.selector).toMatchObject({ devices: [" eqp "], sources: ["gw,a"] }); });
 
-  await userEvent.click(screen.getByRole("button", { name: "Remove source gw,a" }));
+  await userEvent.click(screen.getByRole("checkbox", { name: "Source gw,a" }));
   await userEvent.click(screen.getByRole("button", { name: "Apply" }));
   await waitFor(() => { expect(router.state.location.search.sources).toBeUndefined(); });
   expect(router.state.location.search.devices).toEqual([" eqp "]);
@@ -472,6 +473,43 @@ test("switching the zone keeps the filter bar's edits not yet applied", async ()
   expect(screen.getByLabelText("From")).toHaveValue(inputValue(new Date("2026-10-31T08:20:30Z"), "local"));
 });
 
+test("the filter bar picks devices and sources from the equipment's series", async () => {
+  const asked: QueryRecordsRequest[] = [];
+  const listed: unknown[] = [];
+  const { router } = renderApp(`/records?equipment=T-1&${window}`, stream(asked, function* () {
+    yield { items: [], cursor: "", end: { records: 0n } };
+  }, {
+    listDevices(req) {
+      listed.push(req.selector);
+      return { devices: [{ name: "eq-a", source: "gw-a" }, { name: "eq-b", source: "gw-a" }] };
+    },
+  }));
+  await userEvent.click(await screen.findByRole("checkbox", { name: "Device eq-b" }));
+  await userEvent.click(screen.getByRole("checkbox", { name: "Source gw-a" }));
+  await userEvent.click(screen.getByRole("button", { name: "Apply" }));
+  await waitFor(() => { expect(router.state.location.search).toMatchObject({ devices: ["eq-b"], sources: ["gw-a"] }); });
+  expect(listed[0]).toMatchObject({ equipmentId: "T-1", devices: [], sources: [] });
+
+  // Another equipment typed leaves the series of the one it replaces.
+  await userEvent.clear(screen.getByLabelText("Equipment ID"));
+  await userEvent.type(screen.getByLabelText("Equipment ID"), "T-2");
+  await userEvent.click(screen.getByRole("button", { name: "Apply" }));
+  await waitFor(() => { expect(router.state.location.search.equipment).toBe("T-2"); });
+  expect(router.state.location.search.devices).toBeUndefined();
+  expect(router.state.location.search.sources).toBeUndefined();
+});
+
+test("the capture and the seq range sit under Advanced, which says what it holds", async () => {
+  renderApp(`/records?equipment=T-1&capture=${capID}&seqFrom=%2210%22&${window}`, stream([], function* () {
+    yield { items: [], cursor: "", end: { records: 0n } };
+  }));
+  const advanced = await screen.findByRole("group", { name: /^Advanced/ });
+  expect(advanced).toHaveAttribute("open");
+  expect(within(advanced).getByText(/capture 0192f1a0…, seqs 10–/)).toBeInTheDocument();
+  expect(within(advanced).getByLabelText("Capture")).toHaveValue(capID);
+  expect(within(advanced).getByLabelText("Seq from")).toHaveValue("10");
+});
+
 describe("a capture's summary", () => {
   const begin = (value: object) => create(CaptureStartSchema, value);
   test("claims no more than its completeness knows", () => {
@@ -490,4 +528,17 @@ describe("the records' search", () => {
     });
     expect(validateRecords({ capture: "c", seqFrom: 5, seqTo: "18446744073709551616" })).toEqual({ capture: "c", seqFrom: "5" });
   });
+});
+
+test("the series picker says why ListDevices failed, keeping the URL's series", async () => {
+  renderApp(
+    `/records?equipment=T-1&${window}&devices=%5B%22eq-a%22%5D`,
+    stream([], function* () { yield { items: [], end: { records: 0n } }; }, {
+      listDevices() {
+        throw new ConnectError("no", Code.PermissionDenied);
+      },
+    }),
+  );
+  expect(await screen.findByText("Your roles do not admit this.")).toBeInTheDocument();
+  expect(screen.getByRole("checkbox", { name: "Device eq-a" })).toBeChecked();
 });

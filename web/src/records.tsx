@@ -70,6 +70,13 @@ const kindLabels: [Kind, string][] = [["data", "data"], ["control", "control"], 
 
 function FilterBar({ search, w, onReapply }: { search: RecordsSearch; w: Window; onReapply: () => void }) {
   const navigate = useNavigate({ from: "/records" });
+  const machine = useMachine();
+  // The series to pick from are the applied equipment's in the applied window.
+  const series = useQuery({
+    queryKey: ["records", "devices", search.equipment, w.from.toISOString(), w.to.toISOString()],
+    enabled: search.equipment !== undefined,
+    queryFn: async ({ signal }) => (await machine.listDevices({ selector: selectorOf({ equipment: search.equipment }, w) }, { signal })).devices,
+  });
   const [draft, setDraft] = useState(() => draftOf(search, w));
   const [f, setF] = useState({
     devices: search.devices ?? [],
@@ -86,10 +93,12 @@ function FilterBar({ search, w, onReapply }: { search: RecordsSearch; w: Window;
     setF({ ...f, [k]: e.target.value });
   };
 
-  const apply = (d: Draft, g: typeof f) => {
+  const apply = (d: Draft, given: typeof f) => {
+    const read = readDraft(d);
+    // Another equipment keeps the window and the predicates, and leaves the series and the capture of the one it replaces.
+    const g = read.equipment === (search.equipment ?? "") ? given : { ...given, devices: [], sources: [], capture: "", seqFrom: "", seqTo: "" };
     setDraft(d);
     setF(g);
-    const read = readDraft(d);
     const problems = [
       ...read.problems,
       g.kinds.length === 0 && "Choose a kind.",
@@ -124,10 +133,6 @@ function FilterBar({ search, w, onReapply }: { search: RecordsSearch; w: Window;
     e.preventDefault();
     apply(draft, f);
   };
-  // Another equipment keeps the window and the predicates, and leaves the series and the capture of the one it replaces.
-  const pick = (equipment: string) => {
-    apply({ ...draft, equipment }, equipment === search.equipment ? f : { ...f, devices: [], sources: [], capture: "", seqFrom: "", seqTo: "" });
-  };
 
   const field = (label: string, input: ReactNode) => (
     <label className="grid gap-1 text-sm">
@@ -135,36 +140,44 @@ function FilterBar({ search, w, onReapply }: { search: RecordsSearch; w: Window;
       {input}
     </label>
   );
-  // Devices and sources are kept byte for byte from the URL, never retyped: a name may hold spaces or commas.
-  const names = (k: "devices" | "sources", label: string, every: string) => (
-    <div role="group" aria-label={`${label}s`} className="grid gap-1 text-sm">
-      {label}s
-      <div className="flex h-9 flex-wrap items-center gap-1">
-        {f[k].length === 0 ? (
-          <span className="text-muted-foreground">{every}</span>
-        ) : (
-          f[k].map((n) => (
-            <Badge key={n} variant="secondary" className="whitespace-pre">
+  // Devices and sources are kept byte for byte, never retyped: a name may hold spaces or commas.
+  // A filter's choices are the series' names, and any the URL selects that no series has, so it can be cleared.
+  const names = (k: "devices" | "sources", label: string, every: string) => {
+    const all = [...new Set([...(series.data ?? []).map((x) => (k === "devices" ? x.name : x.source)), ...f[k]])];
+    return (
+      <fieldset className="grid gap-1 text-sm">
+        <legend className="mb-1">{label}s</legend>
+        <div className="flex min-h-9 flex-wrap items-center gap-3">
+          {all.length === 0 && <span className="text-muted-foreground">{every}</span>}
+          {all.map((n) => (
+            <label key={n} className="flex items-center gap-1 whitespace-pre">
+              <input
+                type="checkbox"
+                aria-label={`${label} ${n}`}
+                checked={f[k].includes(n)}
+                onChange={() => { setF({ ...f, [k]: f[k].includes(n) ? f[k].filter((x) => x !== n) : [...f[k], n] }); }}
+              />
               {n}
-              <button type="button" aria-label={`Remove ${label.toLowerCase()} ${n}`} onClick={() => { setF({ ...f, [k]: f[k].filter((x) => x !== n) }); }}>
-                ×
-              </button>
-            </Badge>
-          ))
-        )}
-      </div>
-    </div>
-  );
+            </label>
+          ))}
+        </div>
+      </fieldset>
+    );
+  };
+  const advanced = [
+    f.capture.trim() !== "" && `capture ${f.capture.trim().slice(0, 8)}…`,
+    (f.seqFrom !== "" || f.seqTo !== "") && `seqs ${f.seqFrom}–${f.seqTo}`,
+  ].filter((x): x is string => typeof x === "string");
   return (
     <form onSubmit={submit} className="space-y-2" aria-label="Filters">
       <div className="flex flex-wrap items-end gap-3">
         <WindowFields draft={draft} onChange={setDraft} onApply={(d) => { apply(d, f); }} />
       </div>
-      <RecentEquipment onPick={pick} />
+      <RecentEquipment onPick={(equipment) => { apply({ ...draft, equipment }, f); }} />
       <div className="flex flex-wrap items-end gap-3">
         {names("devices", "Device", "every device")}
         {names("sources", "Source", "every source")}
-        {field("Capture", <Input className="w-80 font-mono text-xs" value={f.capture} onChange={set("capture")} />)}
+        {series.isError && <ErrorNote error={series.error} />}
       </div>
       <div className="flex flex-wrap items-end gap-3">
         {field("Messages", <Input className="w-56" placeholder="S6F11, S2F*" value={f.messages} onChange={set("messages")} />)}
@@ -194,10 +207,18 @@ function FilterBar({ search, w, onReapply }: { search: RecordsSearch; w: Window;
             ))}
           </div>
         </fieldset>
-        {field("Seq from", <Input className="w-28" inputMode="numeric" value={f.seqFrom} onChange={set("seqFrom")} />)}
-        {field("Seq to", <Input className="w-28" inputMode="numeric" value={f.seqTo} onChange={set("seqTo")} />)}
         <Button type="submit">Apply</Button>
       </div>
+      <details open={advanced.length > 0} aria-label={advanced.length > 0 ? `Advanced: ${advanced.join(", ")}` : "Advanced"} className="text-sm">
+        <summary className="cursor-pointer text-muted-foreground">
+          Advanced{advanced.length > 0 && ` · ${advanced.join(", ")}`}
+        </summary>
+        <div className="mt-2 flex flex-wrap items-end gap-3">
+          {field("Capture", <Input className="w-80 font-mono text-xs" value={f.capture} onChange={set("capture")} />)}
+          {field("Seq from", <Input className="w-28" inputMode="numeric" value={f.seqFrom} onChange={set("seqFrom")} />)}
+          {field("Seq to", <Input className="w-28" inputMode="numeric" value={f.seqTo} onChange={set("seqTo")} />)}
+        </div>
+      </details>
       {problem !== "" && <p role="alert" className="text-sm text-destructive">{problem}</p>}
     </form>
   );

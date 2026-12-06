@@ -61,6 +61,11 @@ export function validateSelector(search: Record<string, unknown>): SelectorSearc
   return out;
 }
 
+// selectionOf is s's equipment, series and window, which the header's links keep from page to page; a capture is a page's own filter.
+export function selectionOf(s: SelectorSearch): SelectorSearch {
+  return { equipment: s.equipment, devices: s.devices, sources: s.sources, last: s.last, from: s.from, to: s.to };
+}
+
 // windowOf is the search's window: its from and to, or its preset (the last hour by default) ending at now.
 export function windowOf(s: SelectorSearch, now: number): Window {
   if (s.from !== undefined && s.to !== undefined) return { from: new Date(s.from), to: new Date(s.to) };
