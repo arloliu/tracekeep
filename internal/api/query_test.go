@@ -523,3 +523,59 @@ func FuzzRecordCursor(f *testing.F) {
 		}
 	})
 }
+
+// system_bytes selects the records whose header carries them, as a reply is found from its primary's (T-81);
+// bytes of another length are refused.
+func TestQueryRecordsBySystemBytes(t *testing.T) {
+	t.Parallel()
+	catalogtest.Engines(t, func(t *testing.T, c *catalog.Catalog) {
+		m := newMasked(t, c)
+		capture := m.admitActive(t)
+		rs := recordsOf(carriers(t), hour)
+		// Two transactions' system bytes, payload bytes 10-13, alternating over the framed records.
+		for i := range rs {
+			if (rs[i].Kind == tracepack.KindData || rs[i].Kind == tracepack.KindControl) && len(rs[i].Payload) >= 14 {
+				rs[i].Payload[13] = byte(i % 2)
+			}
+		}
+		ms, entries := m.mask(t, capture, captured(rs))
+		m.put(t, capture, hour, ms, entries, m.policy())
+		msgs, err := m.streamed(t, query(capture, nil))
+		if err != nil {
+			t.Fatal(err)
+		}
+		all, _ := items(t, msgs)
+		bySB := map[string][]uint64{}
+		for _, it := range all {
+			if r := it.GetRecord(); r != nil && len(r.GetHeader().GetSystemBytes()) == 4 {
+				bySB[string(r.GetHeader().GetSystemBytes())] = append(bySB[string(r.GetHeader().GetSystemBytes())], r.GetSeq())
+			}
+		}
+		if len(bySB) < 2 {
+			t.Fatalf("the records carry %d system bytes values; the predicate would select them all", len(bySB))
+		}
+		for sb, want := range bySB {
+			msgs, err := m.streamed(t, query(capture, func(q *tkv1.QueryRecordsRequest) { q.SystemBytes = []byte(sb) }))
+			if err != nil {
+				t.Fatal(err)
+			}
+			its, end := items(t, msgs)
+			if got := seqsOf(its); !slices.Equal(got, want) || end.GetRecords() != uint64(len(want)) {
+				t.Errorf("system bytes %x: seqs %v, want %v", sb, got, want)
+			}
+		}
+		none := []byte{0xff, 0xfe, 0xfd, 0xfc}
+		if _, ok := bySB[string(none)]; !ok {
+			msgs, err := m.streamed(t, query(capture, func(q *tkv1.QueryRecordsRequest) { q.SystemBytes = none }))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if its, _ := items(t, msgs); len(seqsOf(its)) != 0 {
+				t.Errorf("system bytes no record carries: seqs %v", seqsOf(its))
+			}
+		}
+		if _, err := m.streamed(t, query(capture, func(q *tkv1.QueryRecordsRequest) { q.SystemBytes = []byte{1, 2, 3} })); connect.CodeOf(err) != connect.CodeInvalidArgument {
+			t.Errorf("three system bytes: %v, want invalid_argument", err)
+		}
+	})
+}

@@ -246,6 +246,20 @@ func (q *recordQuery) predicates(m *tkv1.QueryRecordsRequest) error {
 	}
 	q.base.SeqFrom, q.base.SeqTo = m.SeqFrom, m.SeqTo
 
+	return q.systemBytes(m.SystemBytes)
+}
+
+// systemBytes parses a request's system_bytes, when it names them; any length but four is refused.
+func (q *recordQuery) systemBytes(b []byte) error {
+	if b == nil {
+		return nil
+	}
+	if len(b) != 4 {
+		return invalid("system_bytes is %d bytes, not 4", len(b))
+	}
+	sb := [4]byte(b)
+	q.base.SystemBytes = &sb
+
 	return nil
 }
 

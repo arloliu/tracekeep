@@ -86,6 +86,8 @@ type Query struct {
 	Messages []Message
 	// SeqFrom and SeqTo bound the producer seqs, inclusive; either set excludes the close record.
 	SeqFrom, SeqTo *uint64
+	// SystemBytes, when set, admits only the records whose header's system bytes are available and equal to it.
+	SystemBytes *[4]byte
 	// After resumes after a position; nil reads from the window's start.
 	After *Position
 }
@@ -405,12 +407,15 @@ func (g *group) flush() error {
 	return nil
 }
 
-// admits applies what tracepack's filter lacks: the seq range and the whole messages list.
+// admits applies what tracepack's filter lacks: the seq range, the system bytes and the whole messages list.
 func (q *Query) admits(rec *Record) bool {
 	if (q.SeqFrom != nil || q.SeqTo != nil) && rec.Seq == Sentinel {
 		return false
 	}
 	if q.SeqFrom != nil && rec.Seq < *q.SeqFrom || q.SeqTo != nil && rec.Seq > *q.SeqTo {
+		return false
+	}
+	if q.SystemBytes != nil && (rec.Unobserved || rec.Header.Available&tracepack.FieldValiditySystemBytes == 0 || rec.Header.SystemBytes != *q.SystemBytes) {
 		return false
 	}
 	if len(q.Messages) == 0 {
