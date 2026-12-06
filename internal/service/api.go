@@ -395,6 +395,9 @@ func (e *Env) Admin(actor string) (*admin.Admin, error) {
 		f := e.Feed()
 		a.Feed = &f
 	}
+	if e.Store != nil {
+		a.Records = &records.Reader{Catalog: e.Catalog, Store: e.Store, MaxReaders: 16, HeldBytes: 64 << 20}
+	}
 
 	return a, nil
 }

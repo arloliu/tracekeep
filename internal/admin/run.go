@@ -17,7 +17,7 @@ import (
 var ErrUsage = errors.New("usage")
 
 // reads are the commands that only read, which audit their run here; every other command audits itself in its transaction.
-var reads = []string{"status", "deferred list", "parked list", "capture show", "object list", "key verify", "policy list", "policy show", "config list"}
+var reads = []string{"status", "deferred list", "parked list", "capture show", "object list", "key verify", "policy list", "policy show", "config list", "scan ordering"}
 
 // Run runs the operator command words name (operations.md §10.4) and returns what it prints as JSON:
 // the one dispatch tracekeep admin and status share, whether the CLI runs it on the catalog or the api process does (api.md §10.1).
@@ -66,6 +66,8 @@ func operate(ctx context.Context, a *Admin, cmd string, args []string) (any, err
 		return a.KeyVerify(ctx, args[2])
 	case slices.Contains([]string{"policy list", "policy show", "config list", "config activate", "config stage"}, cmd):
 		return onConfig(ctx, a, cmd, args)
+	case cmd == "scan ordering" && (len(args) == 4 || len(args) == 6 && args[4] == "--equipment"):
+		return onScan(ctx, a, args[2:])
 	case (cmd == "conflict acknowledge" || cmd == "scope merge") && len(args) == 4,
 		cmd == "scope exclude-input" && len(args) == 3:
 		return onScope(ctx, a, cmd, args[2:])
@@ -75,7 +77,7 @@ func operate(ctx context.Context, a *Admin, cmd string, args []string) (any, err
 }
 
 // verbs are the first words of the operator commands.
-var verbs = []string{"status", "deferred", "parked", "object", "capture", "bus", "key", "policy", "config", "conflict", "scope"}
+var verbs = []string{"status", "deferred", "parked", "object", "capture", "bus", "key", "policy", "config", "conflict", "scope", "scan"}
 
 // unknown is the usage error of words no command takes: it names the command's first word when it is a known verb, and never the words themselves,
 // which may hold anything an operator typed (api.md §10.1 *What an answer says*).
@@ -189,6 +191,24 @@ func onScope(ctx context.Context, a *Admin, cmd string, args []string) (any, err
 
 		return a.ConflictAcknowledge(ctx, id, seq)
 	}
+}
+
+// onScan runs scan ordering <from> <to> [--equipment <id>], the times RFC 3339.
+func onScan(ctx context.Context, a *Admin, args []string) (any, error) {
+	from, ferr := time.Parse(time.RFC3339, args[0])
+	to, terr := time.Parse(time.RFC3339, args[1])
+	if ferr != nil || terr != nil {
+		return nil, fmt.Errorf("%w: scan ordering: the times are not RFC 3339", ErrUsage)
+	}
+	if !from.Before(to) {
+		return nil, fmt.Errorf("%w: scan ordering: the window is empty", ErrUsage)
+	}
+	equipment := ""
+	if len(args) == 4 {
+		equipment = args[3]
+	}
+
+	return a.ScanOrdering(ctx, equipment, from, to)
 }
 
 // parseCapture parses cmd's capture id s; its refusal names the command and the argument, never s.

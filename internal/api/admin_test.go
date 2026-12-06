@@ -18,6 +18,7 @@ import (
 	"github.com/arloliu/tracekeep/internal/catalog/catalogtest"
 	"github.com/arloliu/tracekeep/internal/ingest"
 	"github.com/arloliu/tracekeep/internal/keys"
+	"github.com/arloliu/tracekeep/internal/records"
 	tkv1 "github.com/arloliu/tracekeep/proto/tracekeep/v1"
 	"github.com/arloliu/tracekeep/proto/tracekeep/v1/tracekeepv1connect"
 )
@@ -26,7 +27,8 @@ import (
 func TestAdminOverTheAPI(t *testing.T) {
 	t.Parallel()
 	catalogtest.Engines(t, func(t *testing.T, c *catalog.Catalog) {
-		s := &Server{Catalog: c, Auth: testAuthenticator(nil), Admin: &admin.Admin{Catalog: c, Actor: "ignored"}}
+		// A records reader as the service's Admin has: the API never lends it to scan ordering, which outlasts a caller's wait.
+		s := &Server{Catalog: c, Auth: testAuthenticator(nil), Admin: &admin.Admin{Catalog: c, Actor: "ignored", Records: &records.Reader{Catalog: c}}}
 		srv := httptest.NewServer(s.Handler())
 		t.Cleanup(srv.Close)
 		cl := tracekeepv1connect.NewAdminServiceClient(srv.Client(), srv.URL)
@@ -61,6 +63,13 @@ func TestAdminOverTheAPI(t *testing.T) {
 		}
 		if _, err := call(adminToken, "no", "such", "command"); connect.CodeOf(err) != connect.CodeInvalidArgument {
 			t.Errorf("an unknown command = %v, want invalid argument", err)
+		}
+		_, err = call(adminToken, "scan", "ordering", "2026-01-01T00:00:00Z", "2026-01-01T01:00:00Z")
+		if connect.CodeOf(err) != connect.CodeFailedPrecondition || !strings.Contains(err.Error(), "catalog opens directly") {
+			t.Errorf("scan ordering over the API = %v, want refused as failed precondition", err)
+		}
+		if s.Admin.Records == nil {
+			t.Error("the API cleared the service's own records reader")
 		}
 	})
 }

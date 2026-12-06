@@ -17,6 +17,7 @@ import (
 	"github.com/arloliu/tracekeep/internal/bus"
 	"github.com/arloliu/tracekeep/internal/catalog"
 	"github.com/arloliu/tracekeep/internal/keys"
+	"github.com/arloliu/tracekeep/internal/records"
 )
 
 // Admin runs the operator's operations against the catalog and the bus.
@@ -35,6 +36,8 @@ type Admin struct {
 	MaxFrameLen uint64
 	// Dev admits a policy lacking baseline rules, as only tracekeep dev may.
 	Dev bool
+	// Records reads packs for scan ordering; nil refuses it.
+	Records *records.Reader
 }
 
 // Termination is what a termination did: its action id, which its audit row, its versions and its order name,

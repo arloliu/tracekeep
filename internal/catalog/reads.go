@@ -113,6 +113,42 @@ type CaptureInfo struct {
 	CaptureMethod, Vantage, SourceDialect string
 }
 
+// CaptureRef names a capture and its equipment.
+type CaptureRef struct {
+	ID          tracepack.UUID
+	EquipmentID string
+}
+
+// WireCaptures lists the admitted captures whose span meets [from, to), every equipment's or equipment's alone when it is not empty,
+// a log capture left out, by equipment, origin and capture id: the captures a recorder observed on the wire (admin scan ordering).
+// shortcut: no index serves a window across equipment, so the captures table is scanned; an operator's offline scan, not a request path.
+func (c *Catalog) WireCaptures(ctx context.Context, equipment string, from, to int64) ([]CaptureRef, error) {
+	if to <= from {
+		return nil, fmt.Errorf("catalog: wire captures: %w: the window [%d, %d) is empty", ErrInvalidSelector, from, to)
+	}
+	query := `SELECT capture_id, equipment_id FROM captures WHERE state IN ` + admittedStates + `
+		AND COALESCE(origin_ns, 0) < ? AND (state = 'open' OR COALESCE(highest_seq_ts, origin_ns, 0) >= ?)
+		AND COALESCE(capture_method, '') <> ?`
+	args := []any{to, from, tracepack.CaptureMethodLog.String()}
+	if equipment != "" {
+		query += ` AND equipment_id = ?`
+		args = append(args, equipment)
+	}
+	var rows []struct {
+		ID          []byte `db:"capture_id"`
+		EquipmentID string `db:"equipment_id"`
+	}
+	if err := c.read.SelectContext(ctx, &rows, query+` ORDER BY equipment_id, origin_ns, capture_id`, args...); err != nil {
+		return nil, fmt.Errorf("catalog: wire captures: %w", err)
+	}
+	out := make([]CaptureRef, len(rows))
+	for i, r := range rows {
+		out[i] = CaptureRef{ID: tracepack.UUID(r.ID), EquipmentID: r.EquipmentID}
+	}
+
+	return out, nil
+}
+
 // UnregisteredInterval is time before a capture's origin that no capture of its series accounts for:
 // from the latest span end of the earlier captures, or from an unknown start when no admitted capture of its series is its predecessor.
 type UnregisteredInterval struct {

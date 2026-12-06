@@ -690,3 +690,33 @@ func TestListPacksRefusesTooManyHours(t *testing.T) {
 		}
 	})
 }
+
+// WireCaptures lists every equipment's captures meeting the window, or one equipment's, by equipment and origin, never a log capture's.
+func TestWireCaptures(t *testing.T) {
+	t.Parallel()
+	engines(t, func(t *testing.T, c *Catalog) {
+		b1 := described(t, c, spec{instance: newID(t), origin: 50, equipmentID: "T2"})
+		lastRecord(t, c, b1, 60)
+		a1 := described(t, c, spec{instance: newID(t), origin: 10})
+		lastRecord(t, c, a1, 40)
+		a2 := described(t, c, spec{instance: newID(t), origin: 30}) // open, no record yet
+		before := described(t, c, spec{instance: newID(t), origin: 0})
+		lastRecord(t, c, before, 5)
+		exec(t, c, `UPDATE captures SET state = 'closed' WHERE capture_id = ?`, before[:])
+		described(t, c, spec{instance: newID(t), origin: 100}) // starts at the window's end
+		logged := described(t, c, spec{instance: newID(t), origin: 20})
+		exec(t, c, `UPDATE captures SET capture_method = ? WHERE capture_id = ?`, tracepack.CaptureMethodLog.String(), logged[:])
+
+		got, err := c.WireCaptures(t.Context(), "", 20, 100)
+		want := []CaptureRef{{a1, "T1"}, {a2, "T1"}, {b1, "T2"}}
+		if err != nil || !slices.Equal(got, want) {
+			t.Errorf("every equipment = %v, %v; want %v", got, err, want)
+		}
+		if got, err := c.WireCaptures(t.Context(), "T2", 20, 100); err != nil || !slices.Equal(got, want[2:]) {
+			t.Errorf("T2 = %v, %v; want %v", got, err, want[2:])
+		}
+		if _, err := c.WireCaptures(t.Context(), "", 100, 100); !errors.Is(err, ErrInvalidSelector) {
+			t.Errorf("an empty window = %v, want ErrInvalidSelector", err)
+		}
+	})
+}

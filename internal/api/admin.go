@@ -27,6 +27,7 @@ func (a adminService) Admin(ctx context.Context, req *connect.Request[tkv1.Admin
 	}
 	p, _ := PrincipalFrom(ctx)
 	op := *a.s.Admin
+	op.Records = nil // a pack scan outlasts the caller's wait (admin.errNoRecords)
 	op.Actor = p.Subject
 	run := admin.Run
 	if a.s.runAdmin != nil {

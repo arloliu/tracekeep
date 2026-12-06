@@ -55,7 +55,8 @@ commands:
                key verify <key id>
                policy list | policy show <policy id> <version>
                config stage <digest key id> <encryption key id> [--policy <file>]
-               config list | config activate <config id>`
+               config list | config activate <config id>
+               scan ordering <from> <to, RFC 3339> [--equipment <id>]`
 
 // errUsage marks a command line the binary cannot run; it exits 2.
 var errUsage = admin.ErrUsage
