@@ -46,7 +46,7 @@ func TestEveryCounterIsReportedFromZero(t *testing.T) {
 		want = append(want, "records_observed_total{kind="+o.kind.String()+"}{dir="+o.dir.String()+"}")
 	}
 	want = append(want,
-		"records_published_total", "dropped_bytes_total", "clock_steps_total", "observer_panics_total",
+		"records_published_total", "dropped_bytes_total", "clock_steps_total", "observer_panics_total", "records_ordering_uncertain_total",
 		"log_lines_dropped_total", "ambiguous_total", "thinned_total", "thinning_header_mismatches_total",
 	)
 	for _, k := range want {

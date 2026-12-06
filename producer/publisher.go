@@ -67,7 +67,7 @@ var observedSeries = [...]struct {
 
 // unlabelledCounters are the counters without labels, declared at zero with the rest.
 var unlabelledCounters = [...]string{
-	"records_published_total", "dropped_bytes_total", "clock_steps_total", "observer_panics_total",
+	"records_published_total", "dropped_bytes_total", "clock_steps_total", "observer_panics_total", "records_ordering_uncertain_total",
 	"log_lines_dropped_total", "ambiguous_total", "thinned_total", "thinning_header_mismatches_total",
 }
 
@@ -807,6 +807,9 @@ func (pb *publisher) report(force bool) {
 		m.Add("observer_panics_total", nil, float64(delta))
 		// One line per report in which the count rose; the panic's value is never kept.
 		pb.p.log.Error("producer: observer panicked and recovered", "panics", delta)
+	}
+	if delta := c.OrderingUncertain - last.core.OrderingUncertain; delta > 0 {
+		m.Add("records_ordering_uncertain_total", nil, float64(delta))
 	}
 	if delta := c.AfterStop - last.core.AfterStop; delta > 0 {
 		m.Add("records_dropped_total", map[string]string{"reason": "after_stop"}, float64(delta))
