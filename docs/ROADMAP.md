@@ -93,7 +93,8 @@ and `StartExport` accepts `kind=filtered` with `QueryRecords`' record predicates
   The owner chose on 2026-11-24 to keep go-secs and the SDK as they are and to measure the rate in the pilot (T-75, superseding the 2026-11-23 choice to ask go-secs):
   on a loopback pair it was at most 0.04 % without the SDK and about 0.5 % with it, and it follows the gateway's post-write stalls against the peer's response time, so loopback does not predict it.
   The SDK counts the records it marks (`records_ordering_uncertain_total`), an upper bound on the inversions, since any record observed before its predecessor counts;
-  to do: an offline scan of the pilot's captures that tells a primary preceded at once by its own reply from other causes.
+  `tracekeep admin scan ordering` reads the pilot's captures and tells a primary preceded at once by its own reply from other causes (T-80), per equipment and hour.
+  To do: run both in the pilot.
   At 0.1 % or below, spread out, the residual goes into `producer.md` §4.2 and the browser test's tolerance stays;
   above it, a reader-side match in tracepack's lookup is the next step, asked of go-secs if the owner decides to.
   `TestReplyReportedBeforeItsPrimary` pins the SDK's records for that order.

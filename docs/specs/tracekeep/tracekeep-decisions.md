@@ -1177,3 +1177,11 @@ The records page's export link passes its predicates, and `/exports/new` offers 
 the browser's link, which has none, starts canonical exports as before.
 The page says the bundle is JSONL and not canonical, that tracepack's filter differs from the records list (T-77), and that the records page's seq range is not applied.
 The job list and a job's page show its kind; `ExportJob` does not carry the predicates, so neither shows them.
+
+### T-80 — the pilot's offline scan is an admin command (2026-12-06)
+
+T-75 asked for an offline scan of the pilot's captures that tells a primary preceded at once by its own reply from other causes.
+The owner chose on 2026-12-06 that **it is an admin command**, `tracekeep admin scan ordering <from> <to> [--equipment <id>]`, reading the packs from the catalog and the store,
+over every equipment in one run, rather than a tool over export bundles or a script kept outside the repository.
+It runs only where the catalog opens directly: the API's admin path answers within a caller's 30 s and refuses it.
+Its counts and their rule are in `operations.md` §10.4; the SDK's `records_ordering_uncertain_total` (T-75) bounds them from above.
