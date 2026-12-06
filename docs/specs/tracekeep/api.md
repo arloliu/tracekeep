@@ -599,7 +599,10 @@ The header's links to the browser and the records keep the page's equipment, ser
   and each capture's completeness hour by hour (`ListPacks`: retained, evicted, deferred, gaps, declared losses, crash gaps, conflicts, the unknown tail, hours with no data).
   A series' row selects that series alone, and selects none when it is the selection already; an equipment with one series selects it by itself.
   **View records** opens the selection's records in the window shown, beside the export of the selection.
-  A capture opens its records in the window, and an hour its records in that hour.
+  A capture opens its records in the window, and an hour its records in that hour, each capture's cell of the hour that capture's records of it.
+  Each capture's completeness opens with a verdict, the same sum as the records' (*Records* below) or that no gap is known,
+  then what is missing, with the frontier and the retained ranges, what is there, folded away;
+  the hours can be narrowed to those with issues: evicted, deferred, declared lost, or without data within a capture's span.
 - **Records** (`/records`): the equipment and window control, the selector's series and capture, and `QueryRecords`' predicates (messages, direction, kinds, a capture's seq range, system bytes) as a filter bar.
   The kinds are one group showing the kinds the records hold, as §10.1 reads `kinds` and `include_transport_events`:
   data, control and annotation when none is named, and transport events added to them or alone.
@@ -628,13 +631,15 @@ The header's links to the browser and the records keep the page's equipment, ser
   changing a filter or leaving the page cancels the stream, which is not shown as a failure.
   A cursor stays in the page and never in its URL, so every record in the list follows its capture's start, which names the capture `FindTransaction` needs.
   A capture's start whose completeness was truncated says so and links to the browser, where `ListPacks` gives it whole.
-- **Exports** (`/exports`): the principal's jobs by `ListExports`, newest first, with state, kind, window and selector, created, ended and size;
+- **Exports** (`/exports`): the principal's jobs by `ListExports`, newest first, with state and a failure's reason, kind, window and selector, created, ended and size,
+  asked again every 2 s while a job has not ended, and a done job's download in its row;
   a job's page (`/exports/<job id>`) polls `GetExport` every 2 s while the job has not ended, and cancels it by `CancelExport`.
-  A done job's download asks `GetExport` again when it is chosen and opens the URL that answer carries, so the page never offers a URL that expired while it stayed open;
+  A done job's download, in the list or on its page, asks `GetExport` again when it is chosen and opens the URL that answer carries, so the page never offers a URL that expired while it stayed open;
   an answer in state `expired` says the bundle can no longer be downloaded.
   A new job starts from the browser's or the records' selector and window, confirmed on `/exports/new` before `StartExport`:
   kind `canonical`, or, from the records with predicates, kind `filtered` by them, preselected, or `canonical` without them (T-79);
-  the page says a filtered bundle is JSONL and not canonical, that tracepack's filter differs from the records list, and that a seq range or system bytes are not applied.
+  the page says a filtered bundle is JSONL and not canonical, that tracepack's filter differs from the records list, and that a seq range or system bytes are not applied,
+  and its button names what the bundle holds: whole-hour packs, or the matching records as JSONL.
   The list and a job's page show the job's kind.
 The restore and admin pages come later (T-48).
 

@@ -126,6 +126,17 @@ test("selecting a device lists its captures and their completeness by hour, with
   expect(within(hours).getByText("evicted")).toBeInTheDocument();
   expect(screen.getByText(/seqs 12–14/)).toBeInTheDocument(); // the gap
   expect(screen.getByText("from seq 41")).toBeInTheDocument(); // the unknown tail
+  // A capture's verdict comes first, what is missing before what is there, which is folded away.
+  expect(screen.getByText("gaps 1 · unknown tail from seq 41")).toBeInTheDocument();
+  expect(screen.getByText("What is there: frontier")).toBeInTheDocument();
+  // A capture's cell links to that capture's records of the hour.
+  const cellURL = new URL(within(hours).getByRole("link", { name: `Records of ${capID} in the hour` }).getAttribute("href") ?? "", "https://h");
+  expect([cellURL.searchParams.get("capture"), cellURL.searchParams.get("from"), cellURL.searchParams.get("to")]).toEqual([capID, "2026-10-31T08:00:00.000Z", "2026-10-31T09:00:00.000Z"]);
+  // Issues only leaves the hours with no data within a span and evicted, not the sealed one.
+  await userEvent.click(screen.getByRole("checkbox", { name: /Hours with issues only/ }));
+  expect(within(hours).getAllByRole("row")).toHaveLength(3); // the header and two hours
+  expect(within(hours).queryByText(/1 pack, seqs 1–40/)).not.toBeInTheDocument();
+  expect(screen.getByText("(2 of 3 shown)")).toBeInTheDocument();
 });
 
 // covered are the series rows the selection covers, as [device, source].

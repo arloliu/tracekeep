@@ -61,6 +61,30 @@ test("the list shows the principal's jobs with their state, selection and size",
   expect(screen.getAllByText("2026-10-31 08:00:00.000 UTC")).toHaveLength(2);
 });
 
+test("the list says a failure's reason, downloads a done job from its row and polls while a job has not ended", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const open = vi.spyOn(download, "open").mockImplementation(() => undefined);
+  const listed: number[] = [];
+  const asked: GetExportRequest[] = [];
+  renderApp("/exports", answers(asked, [job("done", { url: "https://h/fresh" })], {
+    listExports() {
+      listed.push(listed.length);
+      const running = listed.length < 2 ? job("running", { jobId: "j-3" }) : job("done", { jobId: "j-3" });
+      return { jobs: [running, job("done"), job("failed", { jobId: "j-2", reason: "the store failed" })] };
+    },
+  }));
+  expect(await screen.findByText("the store failed")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "Download j-2" })).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: `Download ${jobID}` }));
+  await waitFor(() => { expect(open).toHaveBeenCalledWith("https://h/fresh"); });
+  expect(asked[0]?.jobId).toBe(jobID);
+  await vi.advanceTimersByTimeAsync(2000);
+  expect(await screen.findByRole("button", { name: "Download j-3" })).toBeInTheDocument();
+  const n = listed.length;
+  await vi.advanceTimersByTimeAsync(6000);
+  expect(listed).toHaveLength(n);
+});
+
 test("a new job starts from the browser's selection, confirmed before StartExport, kind canonical", async () => {
   const started: StartExportRequest[] = [];
   const { router } = renderApp(
@@ -79,7 +103,7 @@ test("a new job starts from the browser's selection, confirmed before StartExpor
   expect(await screen.findByText(/T-1 · eq-a · gw-a/)).toBeInTheDocument();
   expect(started).toHaveLength(0);
   expect(screen.queryByRole("radio")).not.toBeInTheDocument();
-  await userEvent.click(screen.getByRole("button", { name: "Start export" }));
+  await userEvent.click(screen.getByRole("button", { name: "Export whole-hour packs" }));
   await waitFor(() => { expect(router.state.location.pathname).toBe(`/exports/${jobID}`); });
   expect(started[0]?.kind).toBe("canonical");
   expect(started[0]?.selector?.equipmentId).toBe("T-1");
@@ -112,7 +136,7 @@ test("a new job from the records takes their predicates, kind filtered, and says
   expect(screen.getByText("messages S6F11, S2F* · to_host · kinds data · with transport events")).toBeInTheDocument();
   expect(screen.getByText(/seq range is not applied/)).toBeInTheDocument();
   expect(screen.getByText(/system bytes are not applied/)).toBeInTheDocument();
-  await userEvent.click(screen.getByRole("button", { name: "Start export" }));
+  await userEvent.click(screen.getByRole("button", { name: "Export matching records (JSONL)" }));
   await waitFor(() => { expect(router.state.location.pathname).toBe(`/exports/${jobID}`); });
   expect(started).toHaveLength(1);
   expect(started[0]?.kind).toBe("filtered");
@@ -147,7 +171,7 @@ test("canonical chosen over the records' predicates starts a job carrying none",
     }),
   );
   await userEvent.click(await screen.findByRole("radio", { name: /Canonical/ }));
-  await userEvent.click(screen.getByRole("button", { name: "Start export" }));
+  await userEvent.click(screen.getByRole("button", { name: "Export whole-hour packs" }));
   await waitFor(() => { expect(started).toHaveLength(1); });
   expect(started[0]?.kind).toBe("canonical");
   expect(started[0]?.messages).toEqual([]);

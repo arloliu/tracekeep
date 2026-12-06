@@ -316,10 +316,10 @@ function Captures({ search, w }: { search: SelectorSearch; w: Window }) {
 }
 
 // RecordsLink opens the records of the selected series, or of one capture, between from and to.
-function RecordsLink({ search, capture, from, to, children }: { search: SelectorSearch; capture?: Capture; from: Date; to: Date; children: ReactNode }) {
+function RecordsLink({ search, capture, from, to, label, children }: { search: SelectorSearch; capture?: Capture; from: Date; to: Date; label?: string; children: ReactNode }) {
   return (
     <Link
-      aria-label={capture ? `Records of ${capture.captureId}` : undefined}
+      aria-label={label ?? (capture ? `Records of ${capture.captureId}` : undefined)}
       to="/records"
       search={{
         equipment: search.equipment,
@@ -339,6 +339,25 @@ function RecordsLink({ search, capture, from, to, children }: { search: Selector
 export const seqs = (a: bigint | undefined, b: bigint | undefined) =>
   a === undefined || b === undefined ? "" : a === b ? `seq ${String(a)}` : `seqs ${String(a)}–${String(b)}`;
 
+// verdict sums up what a capture's completeness knows of its records in the window, and claims no more:
+// what is missing, a completeness cut to fit, and a log capture's lack of a coverage claim, else that no gap is known.
+export function verdict(c: Completeness | undefined, method: string, truncated: boolean): string {
+  const parts = c
+    ? facts(c)
+        .filter(([label, items]) => items.length > 0 && !healthy.has(label) && label !== "Unknown tail")
+        .map(([label, items]) => `${label.toLowerCase()} ${String(items.length)}`)
+    : [];
+  if (c?.unknownTailFrom !== undefined) parts.push(`unknown tail from seq ${String(c.unknownTailFrom)}`);
+  if (truncated) parts.push("completeness cut to fit");
+  if (method === "log") parts.push("reconstructed from a log, no coverage claimed");
+  if (parts.length > 0) return parts.join(" · ");
+  return c ? noGap : "no completeness";
+}
+
+const noGap = "no known gap";
+// healthy are the facts that say what is there rather than what is missing.
+const healthy = new Set(["Frontier", "Retained"]);
+
 // facts are a capture's completeness as labelled lists, the empty ones left out.
 export function facts(c: Completeness): [string, ReactNode[]][] {
   return [
@@ -354,8 +373,9 @@ export function facts(c: Completeness): [string, ReactNode[]][] {
   ];
 }
 
-// cell is one capture's part of an hour: its scope, or its ranges retention evicted.
-function cell(h: Hour, captureId: string): ReactNode {
+// Cell is one capture's part of an hour: its scope, with a link to the capture's records of the hour, or its ranges retention evicted.
+function Cell({ h, capture, search, start }: { h: Hour; capture: Capture; search: SelectorSearch; start: Date | undefined }) {
+  const captureId = capture.captureId;
   const s = h.scopes.find((x) => x.captureId === captureId);
   if (s) {
     const ranges = s.packs.flatMap((p) => p.ranges);
@@ -364,12 +384,23 @@ function cell(h: Hour, captureId: string): ReactNode {
     return (
       <span>
         <Badge variant="secondary">{s.state}</Badge> {s.packs.length} {s.packs.length === 1 ? "pack" : "packs"}{lo !== undefined && `, ${seqs(lo, hi)}`}
+        {start && (
+          <>
+            {" · "}
+            <RecordsLink search={search} capture={capture} from={start} to={new Date(start.getTime() + hour)} label={`Records of ${captureId} in the hour`}>
+              records
+            </RecordsLink>
+          </>
+        )}
       </span>
     );
   }
   if (h.evicted.includes(captureId)) return <Badge variant="warn">evicted</Badge>;
   return <span className="text-muted-foreground">—</span>;
 }
+
+// hasIssue tells whether an hour lacks records it should hold: evicted, parked or lost, or none within a capture's span.
+const hasIssue = (h: Hour) => h.evicted.length > 0 || h.deferred.length > 0 || h.losses.length > 0 || (h.noData && h.spanned);
 
 // hourNotes are what an hour without scopes holds instead: parked seqs, declared losses, or no data.
 function hourNotes(h: Hour): string {
@@ -382,6 +413,7 @@ function hourNotes(h: Hour): string {
 
 function CompletenessByHour({ search, w }: { search: SelectorSearch; w: Window }) {
   const machine = useMachine();
+  const [issuesOnly, setIssuesOnly] = useState(false);
   const q = useQuery({
     queryKey: keyOf("packs", search, w),
     queryFn: async ({ signal }) => await machine.listPacks({ selector: selectorOf({ equipment: search.equipment, devices: search.devices, sources: search.sources }, w) }, { signal }),
@@ -389,25 +421,45 @@ function CompletenessByHour({ search, w }: { search: SelectorSearch; w: Window }
   if (q.isPending) return <Section title="Completeness"><p className="text-muted-foreground">Loading…</p></Section>;
   if (q.isError) return <Section title="Completeness"><ErrorNote error={q.error} /></Section>;
   const caps = q.data.captures.flatMap((c) => (c.capture && c.completeness ? [{ capture: c.capture, completeness: c.completeness }] : []));
-  return (
-    <Section title="Completeness">
-      {caps.map(({ capture, completeness }) => (
-        <div key={capture.captureId} className="rounded-md border p-3 text-sm">
-          <p className="mb-2 font-medium">
-            <span className="font-mono text-xs">{capture.captureId}</span> · {capture.device} · {capture.source}
-          </p>
-          <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1">
-            {facts(completeness)
-              .filter(([, items]) => items.length > 0)
-              .map(([label, items]) => (
-                <div key={label} className="contents">
-                  <dt className="text-muted-foreground">{label}</dt>
-                  <dd>{items.map((it, i) => <div key={i}>{it}</div>)}</dd>
-                </div>
-              ))}
-          </dl>
+  const shown = issuesOnly ? q.data.hours.filter(hasIssue) : q.data.hours;
+  const list = (fs: [string, ReactNode[]][]) => (
+    <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1">
+      {fs.map(([label, items]) => (
+        <div key={label} className="contents">
+          <dt className="text-muted-foreground">{label}</dt>
+          <dd>{items.map((it, i) => <div key={i}>{it}</div>)}</dd>
         </div>
       ))}
+    </dl>
+  );
+  return (
+    <Section title="Completeness">
+      {caps.map(({ capture, completeness }) => {
+        // ListPacks gives a completeness whole, never cut to fit.
+        const v = verdict(completeness, capture.captureMethod, false);
+        const fs = facts(completeness).filter(([, items]) => items.length > 0);
+        const there = fs.filter(([label]) => healthy.has(label));
+        return (
+          <div key={capture.captureId} className="space-y-2 rounded-md border p-3 text-sm">
+            <p className="font-medium">
+              <span className="font-mono text-xs">{capture.captureId}</span> · {capture.device} · {capture.source}{" "}
+              <Badge variant={v === noGap ? "ok" : "warn"}>{v}</Badge>
+            </p>
+            {list(fs.filter(([label]) => !healthy.has(label)))}
+            {there.length > 0 && (
+              <details>
+                <summary className="cursor-pointer text-muted-foreground">What is there: {there.map(([label]) => label.toLowerCase()).join(" and ")}</summary>
+                {list(there)}
+              </details>
+            )}
+          </div>
+        );
+      })}
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={issuesOnly} onChange={(e) => { setIssuesOnly(e.target.checked); }} />
+        Hours with issues only
+        <span className="text-muted-foreground">({String(shown.length)} of {String(q.data.hours.length)} shown)</span>
+      </label>
       <Table aria-label="Hours">
         <TableHeader>
           <TableRow>
@@ -421,7 +473,7 @@ function CompletenessByHour({ search, w }: { search: SelectorSearch; w: Window }
           </TableRow>
         </TableHeader>
         <TableBody>
-          {q.data.hours.map((h) => {
+          {shown.map((h) => {
             const start = h.hour ? timestampDate(h.hour) : undefined;
             return (
               <TableRow key={start?.toISOString()}>
@@ -432,7 +484,7 @@ function CompletenessByHour({ search, w }: { search: SelectorSearch; w: Window }
                     </RecordsLink>
                   ) : "—"}
                 </TableCell>
-                {caps.map(({ capture }) => <TableCell key={capture.captureId}>{cell(h, capture.captureId)}</TableCell>)}
+                {caps.map(({ capture }) => <TableCell key={capture.captureId}><Cell h={h} capture={capture} search={search} start={start} /></TableCell>)}
                 <TableCell>{hourNotes(h)}</TableCell>
               </TableRow>
             );
