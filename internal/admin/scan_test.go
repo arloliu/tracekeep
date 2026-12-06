@@ -71,6 +71,9 @@ func TestScanOrderingClassifies(t *testing.T) {
 	event.Seq, event.Kind, event.Dir = 2, tracepack.KindTransportEvent, tracepack.DirLocal
 	otherSession := reply(1, 200, 7)
 	otherSession.Header.SessionID = 2
+	otherStream := reply(1, 200, 7)
+	otherStream.Header.Stream = 6
+	inboundPrimary := msg(1, 200, tracepack.DirEquipmentToHost, true, 7, false) // the equipment's own primary, its System Bytes alike
 	for _, tc := range []struct {
 		name               string
 		items              []any
@@ -80,6 +83,8 @@ func TestScanOrderingClassifies(t *testing.T) {
 		{"its reply at its time", []any{reply(1, 100, 7), primary(2, 100)}, 1, 0},
 		{"another System Bytes before", []any{reply(1, 200, 8), primary(2, 100)}, 0, 1},
 		{"another session before", []any{otherSession, primary(2, 100)}, 0, 1},
+		{"another stream before", []any{otherStream, primary(2, 100)}, 0, 1},
+		{"an inbound primary before", []any{inboundPrimary, primary(2, 100)}, 0, 1},
 		{"a record between", []any{reply(1, 200, 7), event, primary(3, 100)}, 0, 1},
 		{"a seq gap between", []any{reply(1, 200, 7), primary(3, 100)}, 0, 1},
 		{"its reply timed before it", []any{reply(1, 50, 7), primary(2, 100)}, 0, 1},
@@ -123,6 +128,30 @@ func TestScanOrderingRows(t *testing.T) {
 	}
 	if in := scan.Incomplete; len(in) != 1 || in[0].Capture != capture || !in[0].Hour.Equal(at) || in[0].Reason != records.ReasonGone || *in[0].SeqFrom != 4 {
 		t.Errorf("incomplete %+v, want the gone part of hour %v", in, at)
+	}
+}
+
+// A later capture's hour that an earlier capture of the equipment lacks is sorted into its place.
+func TestScanOrderingSortsRows(t *testing.T) {
+	t.Parallel()
+	scan := &OrderingScan{}
+	at := func(r records.Record, hours int64) records.Record { r.Hour += hours; return r }
+	for i, hours := range [][]int64{{0, 2}, {1}} {
+		s := &orderingSink{scan: scan, capture: tracepack.UUID{byte(i)}, equipment: "T1"}
+		for _, h := range hours {
+			if err := s.Versions([]records.Record{at(reply(1, 0, 7), h)}); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	scan.sortRows()
+	if len(scan.Rows) != 3 {
+		t.Fatalf("rows %+v, want three", scan.Rows)
+	}
+	for i, r := range scan.Rows {
+		if want := time.Unix(0, (scanHour+int64(i))*int64(time.Hour)).UTC(); !r.Hour.Equal(want) {
+			t.Errorf("row %d is hour %v, want %v", i, r.Hour, want)
+		}
 	}
 }
 

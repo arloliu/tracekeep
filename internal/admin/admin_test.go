@@ -595,6 +595,7 @@ func TestScanOrderingThroughRun(t *testing.T) {
 			{"scan", "ordering", secret, window[3]},
 			{"scan", "ordering", window[3], window[2]},
 			{"scan", "ordering", window[2], window[3], "--equipment"},
+			{"scan", "ordering", window[2], window[3], "--equipment", ""},
 			{"scan", "ordering", window[2], window[3], "--device", secret},
 		} {
 			if _, err := admin.Run(ctx, a, words); !errors.Is(err, admin.ErrUsage) || strings.Contains(err.Error(), secret) {

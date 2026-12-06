@@ -1,9 +1,12 @@
 package admin
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/arloliu/go-secs/tracepack"
@@ -43,8 +46,16 @@ type ScanIncomplete struct {
 	SeqFrom, SeqTo *uint64
 }
 
+// orderingSink classifies one capture's records as they come, in seq order within each hour.
+type orderingSink struct {
+	scan      *OrderingScan
+	capture   tracepack.UUID
+	equipment string
+	prev      *records.Record
+}
+
 // ScanOrdering is scan ordering: every wire capture of equipment, or of every equipment when it is empty, read over [from, to).
-// A primary is reply-first when the record of the seq just below it is an inbound data record of its session and System Bytes,
+// A primary is reply-first when the record of the seq just below it is an inbound reply, without the W-bit, of its session, stream and System Bytes,
 // timed not before it, by the monotonic clock when both carry it.
 // Hours are read in order and seqs within each, so a pair whose two records fall in different hours counts as Other.
 func (a *Admin) ScanOrdering(ctx context.Context, equipment string, from, to time.Time) (OrderingScan, error) {
@@ -63,15 +74,16 @@ func (a *Admin) ScanOrdering(ctx context.Context, equipment string, from, to tim
 		}
 	}
 
+	out.sortRows()
+
 	return out, nil
 }
 
-// orderingSink classifies one capture's records as they come, in seq order within each hour.
-type orderingSink struct {
-	scan      *OrderingScan
-	capture   tracepack.UUID
-	equipment string
-	prev      *records.Record
+// sortRows orders the rows by equipment and hour: a capture of an equipment may hold an hour its earlier captures did not, appended last.
+func (s *OrderingScan) sortRows() {
+	slices.SortStableFunc(s.Rows, func(x, y OrderingRow) int {
+		return cmp.Or(strings.Compare(x.EquipmentID, y.EquipmentID), x.Hour.Compare(y.Hour))
+	})
 }
 
 func (s *orderingSink) Versions(rs []records.Record) error {
@@ -102,7 +114,7 @@ func (s *orderingSink) Incomplete(in records.Incomplete) error {
 	return nil
 }
 
-// row is the equipment's row of hour, the scan's last row when it is that one, since captures are read by equipment and hours in order.
+// row is the equipment's row of hour, found among the equipment's rows, which are the scan's last since captures are read by equipment.
 func (s *orderingSink) row(hour int64) *OrderingRow {
 	at := time.Unix(0, hour*int64(time.Hour)).UTC()
 	rows := s.scan.Rows
@@ -121,8 +133,9 @@ func replyFirst(prev, p *records.Record) bool {
 	if prev == nil || prev.Seq+1 != p.Seq || p.Kind != tracepack.KindData || !p.HasHeader || !p.Header.W || p.Dir != tracepack.DirHostToEquipment {
 		return false
 	}
-	if prev.Kind != tracepack.KindData || !prev.HasHeader || prev.Dir != tracepack.DirEquipmentToHost ||
-		prev.Header.SessionID != p.Header.SessionID || prev.Header.SystemBytes != p.Header.SystemBytes {
+	// A reply: inbound data without the W-bit, of the primary's session, stream and System Bytes.
+	if prev.Kind != tracepack.KindData || !prev.HasHeader || prev.Dir != tracepack.DirEquipmentToHost || prev.Header.W ||
+		prev.Header.SessionID != p.Header.SessionID || prev.Header.Stream != p.Header.Stream || prev.Header.SystemBytes != p.Header.SystemBytes {
 		return false
 	}
 	if prev.MonoPresent && p.MonoPresent { // both from the capture's monotonic origin

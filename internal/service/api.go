@@ -396,7 +396,10 @@ func (e *Env) Admin(actor string) (*admin.Admin, error) {
 		a.Feed = &f
 	}
 	if e.Store != nil {
-		a.Records = &records.Reader{Catalog: e.Catalog, Store: e.Store, MaxReaders: 16, HeldBytes: 64 << 20}
+		a.Records = &records.Reader{
+			Catalog: e.Catalog, Store: e.Store,
+			MaxReaders: cmp.Or(e.Config.API.Records.MaxReaders, 16), HeldBytes: cmp.Or(e.Config.API.Records.HeldBytes, 64<<20),
+		}
 	}
 
 	return a, nil
