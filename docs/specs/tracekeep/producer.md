@@ -301,7 +301,8 @@ so counting bus faults there would make the bus critical by the back door.
 
 **Diagnostics** (T-53).
 - **From zero**: every counter and every label value the SDK can emit is reported at zero when the publisher starts, so a first event after a start is seen by its increase.
-- **Ordering**: a record marked ordering-uncertain is counted in the callback by an atomic add (`records_ordering_uncertain_total`, T-75), the pilot's measure of the replies reported before their primaries.
+- **Ordering**: a record marked ordering-uncertain is counted in the callback by an atomic add (`records_ordering_uncertain_total`, T-75), a dropped record's mark included;
+  it bounds the replies reported before their primaries from above, since any record observed before its predecessor counts, and the pilot's offline scan tells them apart.
 - **Panics**: an observer's panic recovered at a callback's entry is `observer_panics_total`;
   the publisher logs one error line for each report in which the counter rose, never the panic's value.
 - **Counted where they happen**: rotations, and the log lines the SDK's sink has no room for (`log_lines_dropped_total`), are counted by atomic adds at the event, the lifecycle lock held or not,
