@@ -237,6 +237,16 @@ test("a preset applies when chosen, and from and to show its window", async () =
   expect(screen.getByRole("button", { name: "24 h" })).toHaveAttribute("aria-pressed", "true");
 });
 
+test("opening keeps a window's milliseconds", async () => {
+  const asked = fresh();
+  const { router } = renderApp("/?equipment=T-1&from=2026-10-31T08%3A00%3A00.250Z&to=2026-10-31T09%3A15%3A47.800Z", machine(asked));
+  await screen.findByRole("checkbox", { name: "Device eq-a" });
+  await userEvent.click(screen.getByRole("button", { name: "Open" }));
+  await waitFor(() => { expect(asked.devices.length).toBeGreaterThan(1); });
+  expect(router.state.location.search).toEqual({ equipment: "T-1", from: "2026-10-31T08:00:00.250Z", to: "2026-10-31T09:15:47.800Z" });
+  expect(asked.devices.at(-1)?.selector?.to).toMatchObject({ nanos: 800_000_000 });
+});
+
 test("a recent equipment opens in the chosen window", async () => {
   localStorage.setItem("tracekeep.equipment", '["T-9"]');
   const { router } = renderApp("/?equipment=T-1&from=2026-10-31T08%3A00%3A00.250Z&to=2026-10-31T09%3A15%3A47.800Z", machine(fresh()));
