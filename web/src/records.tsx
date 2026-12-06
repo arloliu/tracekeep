@@ -1,7 +1,7 @@
 import { timestampDate } from "@bufbuild/protobuf/wkt";
 import { Code } from "@connectrpc/connect";
 import { useQuery } from "@tanstack/react-query";
-import { Link, useNavigate, useSearch } from "@tanstack/react-router";
+import { Link, useNavigate, useRouter, useSearch } from "@tanstack/react-router";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { useEffect, useMemo, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
 
@@ -11,6 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ErrorNote } from "@/errors";
+import { copyText, ShortId } from "@/id";
 import { ExportLink } from "@/exports";
 import type { CaptureStart, HSMSHeader, Incomplete, Record as TkRecord, UnknownTail } from "@/gen/tracekeep/v1/machine_pb";
 import { cn } from "@/lib/utils";
@@ -403,7 +404,7 @@ function RowView({ row, day, w, search, selected, onSelect }: { row: Row; day: b
         <div className="flex h-full items-center border-y bg-secondary/60">
           {pick(
             <span className="min-w-0 truncate">
-              Capture <span className="font-mono text-xs">{it.value.capture?.captureId}</span> · {it.value.capture?.device} · {it.value.capture?.source} · {it.value.capture?.state} — {summary(it.value)}
+              Capture <ShortId id={it.value.capture?.captureId ?? ""} copy={false} /> · {it.value.capture?.device} · {it.value.capture?.source} · {it.value.capture?.state} — {summary(it.value)}
             </span>,
           )}
           {it.value.completenessTruncated && <TruncatedNote start={it.value} w={w} search={search} />}
@@ -451,13 +452,15 @@ function incompleteText(x: Incomplete): string {
 // columns head the record list: a record's time of day, its date where it changes, seq, direction, message, system bytes and SML.
 const columns: [string, string][] = [["Time", "w-44"], ["Seq", "w-16 text-right"], ["Dir", "w-10"], ["Message", "w-20"], ["System bytes", "w-20"], ["SML", "flex-1"]];
 const arrows: Record<string, string> = { to_host: "E→H", to_equipment: "H→E" };
+// channels colour the two directions as a scope's two channels, so a primary and its reply read as a pair.
+const channels: Record<string, string> = { to_host: "text-to-host", to_equipment: "text-to-equipment" };
 
 function RecordLine({ r, day }: { r: TkRecord; day: boolean }) {
   return (
     <>
       <span className="w-44 shrink-0"><TimeOfDay ts={r.time} withDate={day} /></span>
       <span className="w-16 shrink-0 text-right">{String(r.seq)}</span>
-      <span className="w-10 shrink-0" title={r.direction}>{arrows[r.direction] ?? r.direction}</span>
+      <span className={cn("w-10 shrink-0 font-medium", channels[r.direction])} title={r.direction}>{arrows[r.direction] ?? r.direction}</span>
       <span className="w-20 shrink-0">{r.header && r.kind === "data" ? message(r.header) : r.kind}</span>
       <span className="w-20 shrink-0">{r.header ? hex(r.header.systemBytes) : ""}</span>
       <span className="min-w-0 flex-1 truncate text-muted-foreground">{r.kind === "data" ? r.sml.slice(0, 300).replace(/\s+/g, " ") : ""}</span>
@@ -497,7 +500,7 @@ function Panel({ row, ...loaded }: { row: Row } & Loaded) {
       const c = it.value.capture;
       return (
         <>
-          <h3 className="font-semibold">Capture {c?.captureId}</h3>
+          <h3 className="font-semibold">Capture <ShortId id={c?.captureId ?? ""} /></h3>
           <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1">
             <Field label="Device">{c?.device}</Field>
             <Field label="Source">{c?.source}</Field>
@@ -569,7 +572,7 @@ function RecordPanel({ r, capture, rows, index, select, search, w }: { r: TkReco
     <>
       <h3 className="font-semibold">Seq {String(r.seq)}</h3>
       <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1">
-        <Field label="Capture"><span className="font-mono text-xs">{capture}</span></Field>
+        <Field label="Capture"><ShortId id={capture} /></Field>
         <Field label="Time"><Time ts={r.time} /></Field>
         <Field label="Hour"><Time ts={r.hour} /></Field>
         <Field label="Epoch">{r.epoch}</Field>
@@ -622,7 +625,26 @@ function RecordPanel({ r, capture, rows, index, select, search, w }: { r: TkReco
         </p>
         <p className="text-xs text-muted-foreground">Either reads every message and direction of the series; the seqs within the window.</p>
       </section>
+      <CopyLink search={{ ...series, from: w.from.toISOString(), to: w.to.toISOString(), capture, seqFrom: String(r.seq), seqTo: String(r.seq) }} />
     </>
+  );
+}
+
+// CopyLink copies the address of a page that reads this record alone: its capture, its seq and the window.
+function CopyLink({ search }: { search: RecordsSearch }) {
+  const router = useRouter();
+  const [copied, setCopied] = useState<boolean | undefined>();
+  const href = new URL(router.buildLocation({ to: "/records", search }).href, window.location.origin).href;
+  const copy = async () => { setCopied(await copyText(href)); };
+  return (
+    <p className="flex items-center gap-2">
+      <Button size="sm" variant="outline" onClick={() => { void copy(); }}>Copy link to this record</Button>
+      {copied !== undefined && (
+        <span className="text-muted-foreground" role="status">
+          {copied ? "Copied" : <>The browser gave no clipboard; <a className={linkClass} href={href}>this link</a> is the record's.</>}
+        </span>
+      )}
+    </p>
   );
 }
 

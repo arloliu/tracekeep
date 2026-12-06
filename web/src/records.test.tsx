@@ -3,7 +3,7 @@ import { timestampFromDate } from "@bufbuild/protobuf/wkt";
 import { Code, ConnectError, type ConnectRouter, type HandlerContext, type ServiceImpl } from "@connectrpc/connect";
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, test } from "vitest";
+import { beforeEach, describe, expect, test, vi } from "vitest";
 
 import {
   CaptureStartSchema,
@@ -309,7 +309,7 @@ test("an interrupted stream keeps its items, says the code, and continues from t
     }),
   );
   expect(await screen.findByText("Interrupted after 2 records in the list.")).toBeInTheDocument();
-  expect(screen.getByRole("alert")).toHaveTextContent("Unavailable: the store failed");
+  expect(screen.getByRole("alert")).toHaveTextContent("The service could not be reached. Try again in a moment.Unavailable: the store failed");
   await userEvent.click(screen.getByRole("button", { name: "Continue" }));
   expect(await screen.findByText(/^3 records in the list/)).toBeInTheDocument();
   expect(asked.map((r) => r.cursor)).toEqual(["", "c2"]);
@@ -647,6 +647,29 @@ test("the series picker says why ListDevices failed, keeping the URL's series", 
       },
     }),
   );
-  expect(await screen.findByText("Your roles do not admit this.")).toBeInTheDocument();
+  expect(await screen.findByText("Your account lacks the role this needs. Ask an administrator to grant it.")).toBeInTheDocument();
   expect(screen.getByRole("checkbox", { name: "Device eq-a" })).toBeChecked();
+});
+
+test("a record's link is copied, reading that record alone in its capture", async () => {
+  const writeText = vi.fn(() => Promise.resolve());
+  Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+  renderApp(`/records?equipment=T-1&${window}`, stream([], function* () { yield { items: [start(), record(7n)], end: { records: 1n } }; }));
+  await userEvent.click(await screen.findByRole("button", { name: "Seq 7" }));
+  await userEvent.click(screen.getByRole("button", { name: "Copy link to this record" }));
+  expect(await screen.findByText("Copied")).toBeInTheDocument();
+  const url = new URL(String(writeText.mock.calls[0]?.[0 as never]));
+  expect(url.pathname).toBe("/records");
+  expect([url.searchParams.get("capture"), url.searchParams.get("seqFrom"), url.searchParams.get("seqTo"), url.searchParams.get("devices")]).toEqual([capID, '"7"', '"7"', '["eq-a"]']);
+});
+
+test("without a clipboard, a record's link is offered to follow or copy by hand", async () => {
+  Object.defineProperty(navigator, "clipboard", { value: undefined, configurable: true });
+  renderApp(`/records?equipment=T-1&${window}`, stream([], function* () { yield { items: [start(), record(7n)], end: { records: 1n } }; }));
+  await userEvent.click(await screen.findByRole("button", { name: "Seq 7" }));
+  await userEvent.click(screen.getByRole("button", { name: "Copy link to this record" }));
+  const link = await screen.findByRole("link", { name: "this link" });
+  expect(new URL(link.getAttribute("href") ?? "").searchParams.get("seqFrom")).toBe('"7"');
+  await userEvent.click(screen.getByRole("button", { name: `Copy ${capID}` }));
+  expect(await screen.findByText("copy failed; select the title")).toBeInTheDocument();
 });

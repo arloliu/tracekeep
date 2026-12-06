@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ErrorNote } from "@/errors";
+import { ShortId } from "@/id";
 import { ExportLink } from "@/exports";
 import type { Capture, Completeness, Device, Hour, Thinning } from "@/gen/tracekeep/v1/machine_pb";
 import { rememberEquipment, selectorOf, windowOf, type SelectorSearch, type Window } from "@/selector";
@@ -291,7 +292,7 @@ function Captures({ search, w }: { search: SelectorSearch; w: Window }) {
           <TableBody>
             {q.data.map((c) => (
               <TableRow key={c.captureId}>
-                <TableCell className="font-mono text-xs">{c.captureId}</TableCell>
+                <TableCell><ShortId id={c.captureId} /></TableCell>
                 <TableCell>{c.device}</TableCell>
                 <TableCell>{c.source}</TableCell>
                 <TableCell><Method method={c.captureMethod} /></TableCell>
@@ -442,7 +443,7 @@ function CompletenessByHour({ search, w }: { search: SelectorSearch; w: Window }
         return (
           <div key={capture.captureId} className="space-y-2 rounded-md border p-3 text-sm">
             <p className="font-medium">
-              <span className="font-mono text-xs">{capture.captureId}</span> · {capture.device} · {capture.source}{" "}
+              <ShortId id={capture.captureId} /> · {capture.device} · {capture.source}{" "}
               <Badge variant={v === noGap ? "ok" : "warn"}>{v}</Badge>
             </p>
             {list(fs.filter(([label]) => !healthy.has(label)))}
