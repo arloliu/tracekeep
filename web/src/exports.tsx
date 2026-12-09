@@ -91,16 +91,31 @@ function Download({ jobId, label, onAnswer }: { jobId: string; label?: string; o
 // Exports lists the principal's jobs, newest first, asking again every 2 s while one has not ended.
 export function Exports() {
   const machine = useMachine();
-  const client = useQueryClient();
   const q = useQuery({
     queryKey: ["exports"],
     queryFn: async ({ signal }) => (await machine.listExports({}, { signal })).jobs,
     refetchInterval: (query) => (query.state.data?.some((j) => !ended.has(j.state)) ? 2000 : false),
   });
-  if (q.isPending) return <p className="text-muted-foreground">Loading…</p>;
-  if (q.isError) return <ErrorNote error={q.error} />;
-  if (q.data.length === 0) return <p className="text-muted-foreground">No export yet; start one from the browser or the records.</p>;
   return (
+    <div className="space-y-4">
+      <h2 className="text-base font-semibold">Exports</h2>
+      {q.isPending ? (
+        <p className="text-muted-foreground">Loading…</p>
+      ) : q.isError ? (
+        <ErrorNote error={q.error} />
+      ) : q.data.length === 0 ? (
+        <p className="rounded-xl border border-dashed p-10 text-center text-muted-foreground">No export yet; start one from the browser or the records.</p>
+      ) : (
+        <JobTable jobs={q.data} />
+      )}
+    </div>
+  );
+}
+
+function JobTable({ jobs }: { jobs: ExportJob[] }) {
+  const client = useQueryClient();
+  return (
+    <div className="rounded-xl border bg-card px-2">
     <Table>
       <TableHeader>
         <TableRow>
@@ -115,7 +130,7 @@ export function Exports() {
         </TableRow>
       </TableHeader>
       <TableBody>
-        {q.data.map((j) => (
+        {jobs.map((j) => (
           <TableRow key={j.jobId}>
             <TableCell>
               <Link to="/exports/$jobId" params={{ jobId: j.jobId }} className="font-mono text-xs text-primary underline-offset-4 hover:underline">
@@ -138,6 +153,7 @@ export function Exports() {
         ))}
       </TableBody>
     </Table>
+    </div>
   );
 }
 
@@ -181,7 +197,7 @@ function ConfirmExport({ search }: { search: RecordsSearch }) {
   });
   if (sel === undefined) return <p className="text-muted-foreground">Start an export from the browser or the records, which pass it their selection.</p>;
   return (
-    <div className="max-w-xl space-y-4">
+    <div className="max-w-2xl space-y-4 rounded-xl border bg-card p-6">
       <h2 className="text-base font-semibold">Export</h2>
       <p className="text-sm">
         <SelectorText sel={sel} />
@@ -238,7 +254,7 @@ export function ExportPage() {
   if (q.isError) return <ErrorNote error={q.error} />;
   const j: ExportJob = q.data;
   return (
-    <div className="max-w-2xl space-y-4">
+    <div className="max-w-2xl space-y-4 rounded-xl border bg-card p-6">
       <h2 className="text-base font-semibold">
         Export <span className="font-mono text-sm">{j.jobId}</span> <StateBadge state={j.state} />
       </h2>
