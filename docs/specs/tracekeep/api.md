@@ -591,6 +591,11 @@ The type is Atkinson Hyperlegible, and JetBrains Mono for data; both are bundled
 A button's keyboard focus is an opaque ring in the primary colour, a field's its border in it.
 Checkboxes and radios stay native controls, drawn in the palette.
 A capture's ID shows its first eight characters, the whole one its title, with a button copying it whole.
+The mark is the two channels as a pair of arrows, a primary going out and its reply coming back.
+The sign-in page, and the pages shown before it (loading, the service's refusals, sign-in not configured), are one card under the mark, centred in the window;
+the signed-in pages are a header and the page below it, both centred within a width a wide screen leaves margins beside.
+The records page fills the window below the header: its filters wrap in one block, the list takes the height they leave, and the selected record's panel scrolls by itself.
+`tracekeep dev`'s test IdP page wears the same palette in the system's fonts, its CSP admitting no other, and says it is for development only.
 
 **Pages.**
 Every page keeps its state in its URL's search parameters, so a link names what it shows,
@@ -602,7 +607,8 @@ from and to keep a window to the millisecond until the user edits one, which is 
 the zone's switch converts what a form holds in place, applied or not;
 and an equipment recently opened opens in the window chosen.
 The equipment field completes from `ListEquipment`, newest first, and works as a plain field when that fails.
-The header's links to the browser and the records keep the page's equipment, series and window, but not a page's own filters.
+The header's links to the browser and the records keep the equipment, series and window last chosen since sign-in, through pages without them such as the exports;
+the records link also keeps the records page's own filters while that selection holds, and drops them when another equipment, series or window is chosen.
 - **Browser** (`/`): an equipment ID, typed (the equipment IDs recently opened are remembered by the browser under `tracekeep.equipment`, on either page, beside the completion), and a window, by preset (last hour, 6 h, 24 h, 7 days) or from and to.
   `ListDevices` lists the equipment's series, one row per (device, source), with their open captures, overlap, last record and gap;
   devices and sources are filtered independently, as the selector's lists are, in the URL's `equipment`, `devices` and `sources` parameters, and selecting them lists their captures (`ListCaptures`: state, origin, last record, overlap, thinning, unregistered intervals)

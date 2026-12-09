@@ -1,44 +1,52 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, Outlet, useRouterState } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 
 import { can, loginURL, signOut, useSignIn, type Me } from "@/auth";
 import { Button } from "@/components/ui/button";
 import { ErrorNote } from "@/errors";
 import { MeProvider } from "@/me";
-import { selectionOf, validateSelector } from "@/selector";
+import { selectionOf, validateRecords, validateSelector, type RecordsSearch, type SelectorSearch } from "@/selector";
 import { offsetOf, useZone } from "@/time";
 
 // Shell asks who is signed in and shows the sign-in page, the not-configured page, or the pages the roles admit.
 export function Shell() {
   const signIn = useSignIn();
   const location = useRouterState({ select: (s) => s.location });
-  if (signIn.isPending) return <Centered>Loading…</Centered>;
+  if (signIn.isPending) {
+    return (
+      <Gate>
+        <p className="text-sm text-muted-foreground">Loading…</p>
+      </Gate>
+    );
+  }
   if (signIn.isError) {
     return (
-      <Centered>
+      <Gate>
+        <h1 className="text-xl font-semibold">The service did not answer</h1>
         <ErrorNote error={signIn.error} />
-      </Centered>
+      </Gate>
     );
   }
   const s = signIn.data;
   if (s.state === "unconfigured") {
     return (
-      <Centered>
-        <h1 className="text-xl font-semibold">tracekeep</h1>
-        <p className="text-muted-foreground">People's sign-in is not configured on this host.</p>
-      </Centered>
+      <Gate>
+        <h1 className="text-xl font-semibold">Sign-in is not set up</h1>
+        <p className="text-sm text-muted-foreground">People's sign-in is not configured on this host.</p>
+        <p className="text-sm text-muted-foreground">Ask the operator who runs this service to configure it.</p>
+      </Gate>
     );
   }
   if (s.state === "signed-out") {
     return (
-      <Centered>
-        <h1 className="text-xl font-semibold">tracekeep</h1>
-        <p className="text-muted-foreground">Sign in to browse the traffic logs.</p>
-        <Button asChild>
+      <Gate footer="You sign in at your organization's identity provider, then come back to the page you opened.">
+        <h1 className="text-xl font-semibold">Sign in</h1>
+        <p className="text-sm text-muted-foreground">Read the SECS/HSMS traffic your equipment exchanged, hour by hour, as it was captured.</p>
+        <Button asChild size="lg" className="w-full">
           <a href={loginURL(location.href)}>Sign in</a>
         </Button>
-      </Centered>
+      </Gate>
     );
   }
   return (
@@ -52,22 +60,23 @@ function Layout({ me }: { me: Me }) {
   const client = useQueryClient();
   const out = useMutation({ mutationFn: () => signOut(client) });
   const { zone, setZone } = useZone();
-  // The browser's and the records' links keep the page's equipment, series and window.
-  const keep = selectionOf(validateSelector(useRouterState({ select: (s) => s.location.search })));
+  const { browser, records } = useKeptSearch();
   const nav = "text-muted-foreground hover:text-foreground [&.active]:text-foreground [&.active]:font-medium";
   return (
     <div className="flex h-dvh flex-col">
-      <header className="flex items-center gap-6 border-b px-6 py-3 text-sm">
-        <Link to="/" className="font-semibold">
+      <header className="border-b bg-card">
+        <div className="mx-auto flex w-full max-w-screen-2xl items-center gap-6 px-6 py-3 text-sm">
+        <Link to="/" search={browser} className="flex items-center gap-2 font-semibold">
+          <Mark />
           tracekeep
         </Link>
         <nav className="flex gap-4">
           {can.view(me) && (
             <>
-              <Link to="/" search={keep} className={nav} activeOptions={{ exact: true, includeSearch: false }}>
+              <Link to="/" search={browser} className={nav} activeOptions={{ exact: true, includeSearch: false }}>
                 Browser
               </Link>
-              <Link to="/records" search={keep} className={nav} activeOptions={{ includeSearch: false }}>
+              <Link to="/records" search={records} className={nav} activeOptions={{ includeSearch: false }}>
                 Records
               </Link>
             </>
@@ -98,14 +107,62 @@ function Layout({ me }: { me: Me }) {
             </span>
           )}
         </div>
+        </div>
       </header>
-      <main className="min-h-0 flex-1 overflow-auto p-6">
-        <Outlet />
+      <main className="min-h-0 flex-1 overflow-auto">
+        <div className="mx-auto h-full w-full max-w-screen-2xl p-6">
+          <Outlet />
+        </div>
       </main>
     </div>
   );
 }
 
-function Centered({ children }: { children: ReactNode }) {
-  return <div className="flex min-h-screen flex-col items-center justify-center gap-4 p-6 text-center">{children}</div>;
+// useKeptSearch is where the header's links lead: the equipment, series and window last chosen since sign-in,
+// kept through pages without them such as the exports, and the records page's own filters while that selection holds.
+function useKeptSearch(): { browser: SelectorSearch; records: RecordsSearch } {
+  const { pathname, search } = useRouterState({ select: (s) => s.location });
+  const [last, setLast] = useState<{ selection?: SelectorSearch; records?: RecordsSearch }>({});
+  const here = validateSelector(search);
+  const next = {
+    selection: here.equipment !== undefined ? selectionOf(here) : last.selection,
+    records: pathname === "/records" ? validateRecords(search) : last.records,
+  };
+  // Kept in state, so a sign-out, which unmounts the layout, forgets it.
+  if (JSON.stringify(next) !== JSON.stringify(last)) setLast(next);
+  const browser = next.selection ?? {};
+  const same = next.records !== undefined && JSON.stringify(selectionOf(next.records)) === JSON.stringify(browser);
+  return { browser, records: same && next.records !== undefined ? next.records : browser };
+}
+
+// Mark is the product's mark: a scope's two channels, a primary going to the equipment and its reply coming back.
+function Mark({ className = "size-5" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden className={className} fill="none" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M3 8h16m-4-4 4 4-4 4" className="stroke-to-equipment" />
+      <path d="M21 16H5m4-4-4 4 4 4" className="stroke-to-host" />
+    </svg>
+  );
+}
+
+// Gate frames the pages shown before the layout: signing in, loading, and the service's refusals.
+function Gate({ children, footer }: { children: ReactNode; footer?: string }) {
+  return (
+    <div className="flex min-h-dvh items-center justify-center p-6">
+      <div className="w-full max-w-sm">
+        <p className="mb-6 flex items-center justify-center gap-2 text-lg font-semibold">
+          <Mark className="size-6" />
+          tracekeep
+        </p>
+        <div className="overflow-hidden rounded-xl border bg-card shadow-sm">
+          <div aria-hidden className="flex h-1">
+            <span className="flex-1 bg-to-equipment" />
+            <span className="flex-1 bg-to-host" />
+          </div>
+          <div className="space-y-4 p-8">{children}</div>
+        </div>
+        {footer !== undefined && <p className="mt-6 text-center text-xs text-muted-foreground">{footer}</p>}
+      </div>
+    </div>
+  );
 }

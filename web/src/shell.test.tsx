@@ -5,7 +5,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 
 import { whenUnauthenticated } from "@/auth";
 import { formatTime } from "@/time";
-import { json, renderApp, stubFetch } from "@/test/render";
+import { json, renderApp, stubFetch, viewer } from "@/test/render";
 
 beforeEach(() => {
   localStorage.clear();
@@ -102,13 +102,31 @@ test.each([403, 401, 502])("a sign-out answered %i says so and keeps the page si
   expect(screen.queryByRole("link", { name: "Sign in" })).not.toBeInTheDocument();
 });
 
-test("the header's links keep the equipment, the series and the window, not a page's own filters", async () => {
+const href = (name: string) => new URL(screen.getByRole("link", { name }).getAttribute("href") ?? "", "https://h");
+
+test("the header's links keep the equipment, the series and the window, the records link the records' own filters too", async () => {
   stubFetch();
   renderApp("/records?equipment=T-1&devices=%5B%22eq-a%22%5D&last=6h&messages=%5B%22S6F11%22%5D&capture=c-1");
-  const href = (name: string) => new URL(screen.getByRole("link", { name }).getAttribute("href") ?? "", "https://h");
   await screen.findByRole("link", { name: "Browser" });
   const browser = href("Browser");
   expect(browser.pathname).toBe("/");
   expect(Object.fromEntries(browser.searchParams)).toEqual({ equipment: "T-1", devices: '["eq-a"]', last: "6h" });
-  expect(Object.fromEntries(href("Records").searchParams)).toEqual({ equipment: "T-1", devices: '["eq-a"]', last: "6h" });
+  expect(Object.fromEntries(href("tracekeep").searchParams)).toEqual({ equipment: "T-1", devices: '["eq-a"]', last: "6h" });
+  expect(Object.fromEntries(href("Records").searchParams)).toEqual({ equipment: "T-1", devices: '["eq-a"]', last: "6h", messages: '["S6F11"]', capture: "c-1" });
+});
+
+test("a page without a selection, such as the exports, keeps the last one for the header's links", async () => {
+  stubFetch({ "/auth/me": () => json({ ...viewer, roles: ["viewer", "exporter"] }) });
+  const { router } = renderApp("/records?equipment=T-1&last=6h&messages=%5B%22S6F11%22%5D");
+  await screen.findByRole("link", { name: "Exports" });
+  await router.navigate({ to: "/" });
+  await router.navigate({ to: "/exports" });
+  await waitFor(() => { expect(router.state.location.pathname).toBe("/exports"); });
+  expect(Object.fromEntries(href("Browser").searchParams)).toEqual({ equipment: "T-1", last: "6h" });
+  expect(Object.fromEntries(href("Records").searchParams)).toEqual({ equipment: "T-1", last: "6h", messages: '["S6F11"]' });
+  // Another equipment chosen drops the records' filters, which were the other's.
+  await router.navigate({ to: "/", search: { equipment: "T-2" } });
+  await router.navigate({ to: "/exports" });
+  await waitFor(() => { expect(router.state.location.pathname).toBe("/exports"); });
+  expect(Object.fromEntries(href("Records").searchParams)).toEqual({ equipment: "T-2" });
 });

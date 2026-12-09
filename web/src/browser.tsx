@@ -183,6 +183,7 @@ function Devices({ search, w }: { search: SelectorSearch; w: Window }) {
         <p className="text-muted-foreground">The equipment has no device with a capture in the window.</p>
       ) : (
         <>
+          <div className="flex flex-wrap gap-x-10 gap-y-3">
           {filter("devices", "Device", q.data.map((d) => d.name))}
           {filter("sources", "Source", q.data.map((d) => d.source))}
           <fieldset className="flex flex-wrap items-center gap-3 text-sm">
@@ -194,6 +195,7 @@ function Devices({ search, w }: { search: SelectorSearch; w: Window }) {
               </label>
             ))}
           </fieldset>
+          </div>
           <Table aria-label="Series">
             <TableHeader>
               <TableRow>

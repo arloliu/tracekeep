@@ -146,19 +146,53 @@ func (p *Provider) check(q url.Values) (request, string) {
 	return request{State: q.Get("state"), Nonce: q.Get("nonce"), Challenge: q.Get("code_challenge")}, ""
 }
 
+// page is the authorization page: inline styles and the system's fonts only, which its CSP admits, in the pages' palette (api.md §10.3 *Look*).
 var page = template.Must(template.New("authorize").Parse(`<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><title>tracekeep dev sign-in</title></head>
-<body style="font-family: sans-serif; max-width: 32rem; margin: 3rem auto">
-<h1>tracekeep dev sign-in</h1>
-<p>A test IdP: whoever reaches it signs in as the subject and roles chosen here.</p>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tracekeep development sign-in</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;
+ background:#f4f6f5;color:#15201b;font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{width:100%;max-width:400px}
+.brand{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 24px;font-size:18px;font-weight:600}
+.card{background:#fff;border:1px solid #d3dad6;border-radius:12px;box-shadow:0 1px 2px rgba(21,32,27,.06);overflow:hidden}
+.rule{display:flex;height:4px}.rule span{flex:1}
+.body{padding:32px}
+h1{margin:0 0 4px;font-size:20px}
+.note{margin:0 0 20px;color:#4d5b55;font-size:14px}
+.dev{display:inline-block;margin:0 0 16px;padding:2px 8px;border-radius:999px;background:#fdf1e3;color:#8f4e00;font-size:12px;font-weight:600}
+label.field{display:block;font-size:14px;font-weight:600;margin-bottom:6px}
+input[type=text]{width:100%;height:38px;padding:0 12px;border:1px solid #d3dad6;border-radius:6px;font:inherit;color:inherit}
+input[type=text]:focus{outline:none;border-color:#1e5c48}
+fieldset{border:0;margin:20px 0 0;padding:0}
+legend{font-size:14px;font-weight:600;margin-bottom:8px;padding:0}
+.roles{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.roles label{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid #d3dad6;border-radius:6px;font-size:14px;cursor:pointer}
+input[type=checkbox]{accent-color:#1e5c48;width:16px;height:16px;margin:0}
+button{width:100%;height:40px;margin-top:24px;border:0;border-radius:6px;background:#1e5c48;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+button:hover{background:#184c3c}
+button:focus-visible,.roles label:focus-within{outline:3px solid #1e5c48;outline-offset:2px}
+.foot{margin:24px 0 0;text-align:center;color:#4d5b55;font-size:12px}
+</style></head>
+<body><main>
+<p class="brand"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h16m-4-4 4 4-4 4" stroke="#94306e"/><path d="M21 16H5m4-4-4 4 4 4" stroke="#0a6577"/></svg>tracekeep</p>
+<div class="card"><div class="rule" aria-hidden="true"><span style="background:#94306e"></span><span style="background:#0a6577"></span></div>
+<div class="body">
+<span class="dev">Development only</span>
+<h1>Sign in as anyone</h1>
+<p class="note">A test identity provider: whoever reaches it signs in as the subject and roles chosen here, with no password.</p>
 <form method="post">
 {{range $k, $v := .Hidden}}<input type="hidden" name="{{$k}}" value="{{$v}}">
-{{end}}<p><label>Subject <input name="subject" value="{{.Subject}}" required></label></p>
-<fieldset><legend>Roles</legend>
-{{range .Roles}}<label><input type="checkbox" name="role" value="{{.Name}}"{{if .Checked}} checked{{end}}> {{.Name}}</label><br>
-{{end}}</fieldset>
-<p><button type="submit">Sign in</button></p>
-</form></body></html>
+{{end}}<label class="field" for="subject">Subject</label>
+<input type="text" id="subject" name="subject" value="{{.Subject}}" required autocomplete="off">
+<fieldset><legend>Roles</legend><div class="roles">
+{{range .Roles}}<label><input type="checkbox" name="role" value="{{.Name}}"{{if .Checked}} checked{{end}}> {{.Name}}</label>
+{{end}}</div></fieldset>
+<button type="submit">Sign in</button>
+</form></div></div>
+<p class="foot">tracekeep dev serves this page on this host alone. In production, people sign in at the organization's identity provider.</p>
+</main></body></html>
 `))
 
 type roleOption struct {

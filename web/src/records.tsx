@@ -173,7 +173,6 @@ function FilterBar({ search, w, onReapply }: { search: RecordsSearch; w: Window;
   ].filter((x): x is string => typeof x === "string");
   return (
     <form onSubmit={submit} className="space-y-2" aria-label="Filters">
-      <RecentEquipment onPick={(equipment) => { apply({ ...draft, equipment }, f); }} />
       <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
         <WindowFields draft={draft} onChange={setDraft} onApply={(d) => { apply(d, f); }} />
         {names("devices", "Device", "every device")}
@@ -206,6 +205,7 @@ function FilterBar({ search, w, onReapply }: { search: RecordsSearch; w: Window;
           </div>
         </fieldset>
         <Button type="submit">Apply</Button>
+        <RecentEquipment onPick={(equipment) => { apply({ ...draft, equipment }, f); }} />
       </div>
       {series.isError && <ErrorNote error={series.error} />}
       <details open={advanced.length > 0} aria-label={advanced.length > 0 ? `Advanced: ${advanced.join(", ")}` : "Advanced"} className="text-sm">
@@ -296,8 +296,8 @@ function RecordList({ req, search, w }: { req: RecordsRequest; search: RecordsSe
             Find in the loaded records
             <Input className="h-8 w-56" placeholder="SML text, system bytes, seq" value={find} onChange={(e) => { setFind(e.target.value); }} />
           </label>
-          <Button size="sm" variant="outline" disabled={found.length === 0} onClick={() => { step(-1); }}>Previous match</Button>
-          <Button size="sm" variant="outline" disabled={found.length === 0} onClick={() => { step(1); }}>Next match</Button>
+          <Button size="sm" variant="outline" aria-label="Previous match" title="Previous match" disabled={found.length === 0} onClick={() => { step(-1); }}>↑</Button>
+          <Button size="sm" variant="outline" aria-label="Next match" title="Next match" disabled={found.length === 0} onClick={() => { step(1); }}>↓</Button>
           {find.trim() !== "" && (
             <span className="text-muted-foreground">
               {found.length === 0 ? "No match" : `${String(found.length)} ${found.length === 1 ? "match" : "matches"}`} in the {String(records)} loaded records; the server is not searched.
