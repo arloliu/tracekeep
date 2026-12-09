@@ -36,15 +36,12 @@ function RecordsOf({ search, onReapply }: { search: RecordsSearch; onReapply: ()
   const w = useMemo(() => windowOf(search, now), [search, now]);
   const req = useMemo(() => (search.equipment === undefined ? undefined : requestOf(search, w)), [search, w]);
   return (
-    <div className="space-y-4">
+    <div className="flex h-full flex-col gap-3">
       <FilterBar search={search} w={w} onReapply={onReapply} />
       {req === undefined ? (
         <p className="text-muted-foreground">Choose equipment to read its records.</p>
       ) : (
-        <>
-          <ExportLink search={search} from={w.from} to={w.to} />
-          <RecordList req={req} search={search} w={w} />
-        </>
+        <RecordList req={req} search={search} w={w} />
       )}
     </div>
   );
@@ -176,16 +173,11 @@ function FilterBar({ search, w, onReapply }: { search: RecordsSearch; w: Window;
   ].filter((x): x is string => typeof x === "string");
   return (
     <form onSubmit={submit} className="space-y-2" aria-label="Filters">
-      <div className="flex flex-wrap items-end gap-3">
-        <WindowFields draft={draft} onChange={setDraft} onApply={(d) => { apply(d, f); }} />
-      </div>
       <RecentEquipment onPick={(equipment) => { apply({ ...draft, equipment }, f); }} />
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="flex flex-wrap items-end gap-x-3 gap-y-2">
+        <WindowFields draft={draft} onChange={setDraft} onApply={(d) => { apply(d, f); }} />
         {names("devices", "Device", "every device")}
         {names("sources", "Source", "every source")}
-        {series.isError && <ErrorNote error={series.error} />}
-      </div>
-      <div className="flex flex-wrap items-end gap-3">
         {field("Messages", <Input className="w-56" placeholder="S6F11, S2F*" value={f.messages} onChange={set("messages")} />)}
         {field(
           "Direction",
@@ -215,6 +207,7 @@ function FilterBar({ search, w, onReapply }: { search: RecordsSearch; w: Window;
         </fieldset>
         <Button type="submit">Apply</Button>
       </div>
+      {series.isError && <ErrorNote error={series.error} />}
       <details open={advanced.length > 0} aria-label={advanced.length > 0 ? `Advanced: ${advanced.join(", ")}` : "Advanced"} className="text-sm">
         <summary className="cursor-pointer text-muted-foreground">
           Advanced{advanced.length > 0 && ` · ${advanced.join(", ")}`}
@@ -295,8 +288,9 @@ function RecordList({ req, search, w }: { req: RecordsRequest; search: RecordsSe
     return it?.case === "record" && it.value.time ? formatTime(timestampDate(it.value.time), zone).slice(0, 10) : undefined;
   };
   return (
-    <div className="flex gap-4">
-      <div className="min-w-0 flex-1 space-y-2">
+    // The list fills what the filters leave of the page, and the panel beside it scrolls on its own.
+    <div className="flex min-h-80 flex-1 gap-4">
+      <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <label className="flex items-center gap-2">
             Find in the loaded records
@@ -309,12 +303,15 @@ function RecordList({ req, search, w }: { req: RecordsRequest; search: RecordsSe
               {found.length === 0 ? "No match" : `${String(found.length)} ${found.length === 1 ? "match" : "matches"}`} in the {String(records)} loaded records; the server is not searched.
             </span>
           )}
+          <span className="ml-auto">
+            <ExportLink search={search} from={w.from} to={w.to} />
+          </span>
         </div>
-        <div className="overflow-hidden rounded-md border">
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-md border">
           <div aria-hidden className="flex items-center gap-3 border-b bg-muted/50 px-2 py-1 font-mono text-xs text-muted-foreground">
             {columns.map(([label, width]) => <span key={label} className={cn("shrink-0", width)}>{label}</span>)}
           </div>
-          <div ref={scroller} data-scroller="" className="h-[65vh] overflow-auto" role="list" aria-label="Records">
+          <div ref={scroller} data-scroller="" className="min-h-0 flex-1 overflow-auto" role="list" aria-label="Records">
             <div className="relative w-full" style={{ height: v.getTotalSize() }}>
               {v.getVirtualItems().map((vi) => {
                 const row = stream.rows[vi.index];

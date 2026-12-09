@@ -50,7 +50,7 @@ export function WindowFields({ draft, onChange, onApply }: { draft: Draft; onCha
       <Input
         type="datetime-local"
         step="1"
-        className="w-56"
+        className="w-auto tabular-nums"
         value={draft[k] === undefined ? "" : inputValue(draft[k], zone)}
         onChange={(e) => { onChange({ ...draft, last: "custom", [k]: fromInput(e.target.value, zone) }); }}
       />

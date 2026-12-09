@@ -56,7 +56,7 @@ function Layout({ me }: { me: Me }) {
   const keep = selectionOf(validateSelector(useRouterState({ select: (s) => s.location.search })));
   const nav = "text-muted-foreground hover:text-foreground [&.active]:text-foreground [&.active]:font-medium";
   return (
-    <div className="flex min-h-screen flex-col">
+    <div className="flex h-dvh flex-col">
       <header className="flex items-center gap-6 border-b px-6 py-3 text-sm">
         <Link to="/" className="font-semibold">
           tracekeep
@@ -99,7 +99,7 @@ function Layout({ me }: { me: Me }) {
           )}
         </div>
       </header>
-      <main className="flex-1 p-6">
+      <main className="min-h-0 flex-1 overflow-auto p-6">
         <Outlet />
       </main>
     </div>
