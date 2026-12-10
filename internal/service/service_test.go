@@ -242,7 +242,7 @@ func TestIngestConvertsTheFeed(t *testing.T) {
 			stop()
 			<-done //nolint:errcheck // the role's end, its result not checked here
 		}()
-		entry := `{"v":1,"equipment_id":"T1","source":"feed-a","tz":"UTC","file":"host.log","offset":%d,"ts":"2026-11-07 08:00:0%d","kind":"unclassified","text":"line"}`
+		entry := `{"v":1,"equipment_id":"T1","source":"feed-a","tz":"UTC","file":"host.log","offset":%d,"ts":"` + feedMinute + `:0%d","kind":"unclassified","text":"line"}`
 		for i := range 3 {
 			if _, err := e.JS.Publish(ctx, "tklog.T1", fmt.Appendf(nil, entry, 100*i, i)); err != nil {
 				t.Fatal(err)
@@ -492,10 +492,13 @@ func convertsEveryGroup(t *testing.T, e *Env, c *catalog.Catalog, done <-chan er
 	}
 }
 
+// feedMinute is the minute the feed's test entries are stamped with: a recent one, which retention keeps.
+var feedMinute = time.Now().UTC().Add(-time.Minute).Format("2006-01-02 15:04")
+
 // publishEntry publishes entry i of equipment eq's host.log and returns the stream that stored it.
 func publishEntry(t *testing.T, e *Env, eq string, i int) string {
 	t.Helper()
-	entry := `{"v":1,"equipment_id":%q,"source":"feed-a","tz":"UTC","file":"host.log","offset":%d,"ts":"2026-11-07 08:00:0%d","kind":"unclassified","text":"line"}`
+	entry := `{"v":1,"equipment_id":%q,"source":"feed-a","tz":"UTC","file":"host.log","offset":%d,"ts":"` + feedMinute + `:0%d","kind":"unclassified","text":"line"}`
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
 	a, err := e.JS.Publish(ctx, "tklog."+eq, fmt.Appendf(nil, entry, eq, 100*i, i))
@@ -534,7 +537,7 @@ func awaitCapture(t *testing.T, c *catalog.Catalog, eq string, n int64, deadline
 // and waits for an equipment whose entries were stored to become a log capture of 3 entries.
 func convertsTheLiveGroups(t *testing.T, e *Env, c *catalog.Catalog) {
 	t.Helper()
-	entry := `{"v":1,"equipment_id":"T%d","source":"feed-a","tz":"UTC","file":"host.log","offset":%d,"ts":"2026-11-07 08:00:0%d","kind":"unclassified","text":"line"}`
+	entry := `{"v":1,"equipment_id":"T%d","source":"feed-a","tz":"UTC","file":"host.log","offset":%d,"ts":"` + feedMinute + `:0%d","kind":"unclassified","text":"line"}`
 	var stored []int
 	for eq := range 6 {
 		ok := true
