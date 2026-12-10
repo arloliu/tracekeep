@@ -1,7 +1,7 @@
 import { execSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 // A troubleshooting session end to end against the packaged service (the gate's case, architecture.md §3.3 *Packaging tests*):
 // sign in at Dex, browse the simulator's equipment, read its records and a transaction, export them and read the bundle's manifest.
@@ -98,6 +98,17 @@ async function openRecords(page: Page) {
   return end;
 }
 
+// reveal scrolls the records list, which renders only the rows near its view, from its top down a view at a time
+// until a row the locator matches is rendered, as a person scrolls to a record further down.
+async function reveal(page: Page, row: Locator) {
+  const list = page.getByRole("list", { name: "Records", exact: true });
+  await list.evaluate((el) => { el.scrollTop = 0; });
+  await expect(async () => {
+    if ((await row.count()) === 0) await list.evaluate((el) => { el.scrollBy(0, el.clientHeight); });
+    expect(await row.count()).toBeGreaterThan(0);
+  }).toPass({ timeout: 60_000 });
+}
+
 // expectMatched opens the simulator's primaries (S1F3 W) in turn until one's transaction is matched, and sees its SML,
 // the primary, and its reply a valid candidate. A primary observed before its predecessor carries ordering-uncertain (producer.md §4.2),
 // which the lookup does not guess past: it may be not found, but only with that gap shown; any other outcome fails.
@@ -150,6 +161,7 @@ test("a person browses equipment, reads its records and a transaction, and expor
 
   // The process program the simulator sent, masked: its record renders, and its page never shows the program.
   const pp = page.getByRole("button", { name: /^Seq \d+$/ }).filter({ hasText: "S7F3 W" }).first();
+  await reveal(page, pp);
   const ppSeq = (await pp.getAttribute("aria-label")) ?? "";
   await pp.click();
   await expect(panel.getByRole("heading", { name: ppSeq, exact: true })).toBeVisible();
