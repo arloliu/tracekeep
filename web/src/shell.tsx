@@ -124,15 +124,14 @@ function useKeptSearch(): { browser: SelectorSearch; records: RecordsSearch } {
   const { pathname, search } = useRouterState({ select: (s) => s.location });
   const [last, setLast] = useState<{ selection?: SelectorSearch; records?: RecordsSearch }>({});
   const here = validateSelector(search);
-  const next = {
-    selection: here.equipment !== undefined ? selectionOf(here) : last.selection,
-    records: pathname === "/records" ? validateRecords(search) : last.records,
-  };
+  const selection = here.equipment !== undefined ? selectionOf(here) : last.selection;
+  const browser = selection ?? {};
+  const kept = pathname === "/records" ? validateRecords(search) : last.records;
+  // Another selection forgets the records' filters, which were the old one's.
+  const next = { selection, records: kept !== undefined && JSON.stringify(selectionOf(kept)) === JSON.stringify(browser) ? kept : undefined };
   // Kept in state, so a sign-out, which unmounts the layout, forgets it.
   if (JSON.stringify(next) !== JSON.stringify(last)) setLast(next);
-  const browser = next.selection ?? {};
-  const same = next.records !== undefined && JSON.stringify(selectionOf(next.records)) === JSON.stringify(browser);
-  return { browser, records: same && next.records !== undefined ? next.records : browser };
+  return { browser, records: next.records ?? browser };
 }
 
 // Mark is the product's mark: a scope's two channels, a primary going to the equipment and its reply coming back.

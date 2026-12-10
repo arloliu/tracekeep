@@ -129,4 +129,9 @@ test("a page without a selection, such as the exports, keeps the last one for th
   await router.navigate({ to: "/exports" });
   await waitFor(() => { expect(router.state.location.pathname).toBe("/exports"); });
   expect(Object.fromEntries(href("Records").searchParams)).toEqual({ equipment: "T-2" });
+  // Coming back to the first equipment does not bring its old filters back.
+  await router.navigate({ to: "/", search: { equipment: "T-1", last: "6h" } });
+  await router.navigate({ to: "/exports" });
+  await waitFor(() => { expect(router.state.location.pathname).toBe("/exports"); });
+  expect(Object.fromEntries(href("Records").searchParams)).toEqual({ equipment: "T-1", last: "6h" });
 });
