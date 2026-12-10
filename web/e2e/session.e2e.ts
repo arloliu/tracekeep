@@ -98,11 +98,11 @@ async function openRecords(page: Page) {
   return end;
 }
 
-// reveal scrolls the records list, which renders only the rows near its view, from its top down a view at a time
+// reveal scrolls the records list, which renders only the rows near its view, down a view at a time, from its top unless kept,
 // until a row the locator matches is rendered, as a person scrolls to a record further down.
-async function reveal(page: Page, row: Locator) {
+async function reveal(page: Page, row: Locator, keep = false) {
   const list = page.getByRole("list", { name: "Records", exact: true });
-  await list.evaluate((el) => { el.scrollTop = 0; });
+  if (!keep) await list.evaluate((el) => { el.scrollTop = 0; });
   await expect(async () => {
     if ((await row.count()) === 0) await list.evaluate((el) => { el.scrollBy(0, el.clientHeight); });
     expect(await row.count()).toBeGreaterThan(0);
@@ -114,11 +114,15 @@ async function reveal(page: Page, row: Locator) {
 // which the lookup does not guess past: it may be not found, but only with that gap shown; any other outcome fails.
 async function expectMatched(page: Page) {
   const panel = page.getByRole("complementary", { name: "Selected" });
-  const primaries = page.getByRole("button", { name: /^Seq \d+$/ }).filter({ hasText: "S1F3 W" });
   const unmatched: string[] = [];
+  const tried: string[] = [];
   for (let i = 0; i < 5; i++) {
-    const primary = primaries.nth(i);
+    // The next primary not yet tried, scrolled to when the rendered rows hold none.
+    const untried = tried.length === 0 ? "" : `(?!(?:${tried.map((s) => s.slice("Seq ".length)).join("|")})$)`;
+    const primary = page.getByRole("button", { name: new RegExp(`^Seq ${untried}\\d+$`) }).filter({ hasText: "S1F3 W" }).first();
+    await reveal(page, primary, true);
     const seq = (await primary.getAttribute("aria-label")) ?? "";
+    tried.push(seq);
     await primary.click();
     await expect(panel.getByRole("heading", { name: seq, exact: true })).toBeVisible();
     await expect(panel.locator("pre")).not.toBeEmpty();
