@@ -110,9 +110,9 @@ and `StartExport` accepts `kind=filtered` with `QueryRecords`' record predicates
   (its lowest ten seconds 22,305 entries a second and its publish p99 134 ms, against 5,623 and 712 ms on one stream).
   Three replicas carry about a third of the fleet on one stream and 85 % on a stream a group,
   the latter at about three times the CPU, network and writes of a stream a group of one replica.
-  The owner chose on 2026-11-08 to take this next (T-67): a stream a group of one replica, acknowledged as today,
+  The owner chose on 2026-11-08 to take it (T-67), and it is done (#120 to #131): a stream a group of one replica, acknowledged as before,
   the servers' subject mapping keeping the publishers unaware of the streams;
-  the mapping is tried on three servers under configuration-file accounts (T-68), not under JWT accounts.
+  the mapping was tried on three servers under configuration-file accounts (T-68), not under JWT accounts.
 - A log-style use was measured on the same host and day and is not taken up for now (T-67):
   a stream a group of one replica kept by limits and consumed with no acknowledgement,
   each flush registering in its transaction the group's checkpoint, the stream sequence below which every entry is settled
@@ -156,5 +156,3 @@ and `StartExport` accepts `kind=filtered` with `QueryRecords`' record predicates
 - Configuration retirement waits for the first release that needs it.
 - The veq branch `docs/ve/log-service-decisions` (commit 7b8a019) carries the LS-row amendments and V-35;
   it is not merged yet.
-- The service's `go.mod` requires the SDK from its first tag (`producer/vX.Y.Z`) on;
-  `producer/doc.go` blank-imports tracepack and nats.go only to keep the SDK's requirements until code imports them.
